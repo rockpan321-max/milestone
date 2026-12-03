@@ -1,0 +1,3440 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>公會多功能遊戲助手（公會裝備共享庫 / 魚露計算 / 自動任務表 / 活動提醒）</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --accent: #0f766e;
+            --warning: #d97706;
+            --danger: #ef4444;
+            --success: #059669;
+            --event-purple: #7c3aed;
+            --event-bg: #f5f3ff;
+            --event-border: #ddd6fe;
+        }
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 16px;
+            line-height: 1.5;
+        }
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        /* 新手功能介紹與指令說明手冊（預設展開，可收合） */
+        .guide-banner {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1px solid #cbd5e1;
+            border-top: 4px solid var(--primary);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+        .guide-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            cursor: pointer;
+        }
+        .guide-title {
+            font-size: 1.12rem;
+            font-weight: 800;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .guide-toggle-btn {
+            background: #eff6ff;
+            color: var(--primary);
+            border: 1px solid #bfdbfe;
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .guide-toggle-btn:hover {
+            background: #dbeafe;
+        }
+        .guide-body {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px dashed var(--border);
+        }
+        .guide-body.collapsed {
+            display: none;
+        }
+        .guide-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .guide-card {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+        .guide-card h4 {
+            margin: 0 0 6px 0;
+            font-size: 0.96rem;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .guide-card p {
+            margin: 0;
+            font-size: 0.84rem;
+            color: #475569;
+            line-height: 1.55;
+        }
+        .cmd-ref-box {
+            background: #0f172a;
+            color: #f8fafc;
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+        .cmd-ref-title {
+            font-size: 0.92rem;
+            font-weight: bold;
+            color: #38bdf8;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .cmd-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 8px 16px;
+            font-size: 0.84rem;
+        }
+        .cmd-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 4px 0;
+        }
+        .cmd-badge {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #fbbf24;
+            font-family: Consolas, Monaco, monospace;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-weight: bold;
+            white-space: nowrap;
+            font-size: 0.82rem;
+        }
+        .cmd-desc {
+            color: #cbd5e1;
+        }
+
+        /* 頂部導覽分頁 */
+        .nav-tabs {
+            display: flex;
+            gap: 8px;
+            background: var(--card);
+            padding: 8px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 14px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+            flex-wrap: wrap;
+        }
+        .nav-tab {
+            flex: 1;
+            min-width: 150px;
+            padding: 12px 14px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--muted);
+            font-size: 0.98rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .nav-tab:hover {
+            background: #f8fafc;
+            color: var(--text);
+        }
+        .nav-tab.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.3);
+        }
+
+        /* Mod 連線狀態橫幅 */
+        .mod-status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 16px;
+            margin-bottom: 18px;
+            font-size: 0.88rem;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .mod-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+        }
+        .dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .dot.offline { background: #94a3b8; }
+        .dot.online { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
+
+        .page-section {
+            display: none;
+        }
+        .page-section.active {
+            display: block;
+            animation: fadeIn 0.2s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.48rem;
+            margin-bottom: 18px;
+            color: #0f172a;
+        }
+        h2 {
+            font-size: 1.12rem;
+            margin: 0 0 12px 0;
+            color: #0f172a;
+        }
+
+        /* 共用卡片與按鈕 */
+        .result-box {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.15s;
+        }
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+        .btn-primary:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+        .btn-event {
+            background: var(--event-purple);
+            color: white;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.88rem;
+            transition: 0.15s;
+        }
+        .btn-event:hover {
+            background: #6d28d9;
+        }
+        .btn-reset {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-reset:hover {
+            background: #dc2626;
+        }
+        .btn-reset-sub {
+            background: #64748b;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .btn-reset-sub:hover {
+            background: #475569;
+        }
+
+        /* ====== 頁面 0：公會裝備共享庫樣式 ====== */
+        .cloud-config-bar {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .filter-item label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: #475569;
+            margin-bottom: 4px;
+        }
+        .filter-item input, .filter-item select {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            background: white;
+        }
+        .equip-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 14px;
+        }
+        .equip-card {
+            background: #14101d;
+            color: #f1f5f9;
+            border: 2px solid #4c1d95;
+            border-radius: 10px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+            position: relative;
+        }
+        .equip-card.rarity-epic { border-color: #c026d3; }
+        .equip-card.rarity-legendary { border-color: #f59e0b; }
+        .equip-card.rarity-rare { border-color: #38bdf8; }
+        .equip-card.rarity-uncommon { border-color: #4ade80; }
+        .equip-card.rarity-common { border-color: #94a3b8; }
+
+        .equip-title-row {
+            font-size: 1.02rem;
+            font-weight: bold;
+            margin-bottom: 6px;
+            line-height: 1.4;
+        }
+        .affix-tag {
+            display: inline-block;
+            padding: 1px 5px;
+            border-radius: 4px;
+            background: rgba(255,255,255,0.08);
+            margin-right: 4px;
+            font-size: 0.88rem;
+        }
+        .equip-divider {
+            border-top: 1px solid rgba(255,255,255,0.16);
+            margin: 8px 0;
+        }
+        .equip-meta {
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3px 8px;
+        }
+        .equip-stats-list {
+            font-size: 0.83rem;
+            color: #e2e8f0;
+            line-height: 1.5;
+        }
+        .equip-gems-list {
+            font-size: 0.82rem;
+            color: #fde047;
+            line-height: 1.45;
+        }
+        .equip-footer-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            font-size: 0.82rem;
+        }
+        .price-badge {
+            background: #065f46;
+            color: #6ee7b7;
+            border: 1px solid #10b981;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+        }
+        .price-badge.paid {
+            background: #78350f;
+            color: #fde68a;
+            border-color: #f59e0b;
+        }
+        .equip-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .btn-whisper {
+            flex: 1;
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 0.86rem;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .btn-whisper:hover {
+            background: #1d4ed8;
+        }
+        .btn-sold {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.5);
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+        .btn-sold:hover {
+            background: #dc2626;
+            color: white;
+        }
+
+        /* ====== 頁面 1：公會自用版魚露計算機樣式 ====== */
+        .skill-config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+            background: var(--card);
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 14px;
+        }
+        .skill-field {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+        .skill-field label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+        .skill-input-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .skill-input-row input {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            color: #0f172a;
+        }
+        .skill-input-row span {
+            font-weight: bold;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+        .grid-balls {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .ball-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+        .ball-info h3 {
+            margin: 0 0 4px 0;
+            font-size: 1.05rem;
+        }
+        .ball-info span {
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+        .counter {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .counter button {
+            width: 30px;
+            height: 30px;
+            border: none;
+            border-radius: 6px;
+            background: #e2e8f0;
+            color: var(--text);
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .counter button:hover {
+            background: #cbd5e1;
+        }
+        .counter button.plus {
+            background: var(--primary);
+            color: white;
+        }
+        .counter button.plus:hover {
+            background: var(--primary-hover);
+        }
+        .counter input {
+            width: 46px;
+            text-align: center;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 4px;
+            font-size: 0.95rem;
+            font-weight: bold;
+        }
+        .summary-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px dashed var(--border);
+        }
+        .stat-card {
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary);
+        }
+        .stat-card.highlight {
+            border-left-color: var(--accent);
+            background: #f0fdfa;
+        }
+        .stat-card.remain-ok {
+            border-left-color: var(--success);
+            background: #ecfdf5;
+        }
+        .stat-card.remain-short {
+            border-left-color: var(--danger);
+            background: #fef2f2;
+        }
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+        .stat-value {
+            font-size: 1.35rem;
+            font-weight: bold;
+            color: #0f172a;
+        }
+        .bronze-highlight {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        .bronze-title {
+            font-weight: bold;
+            color: #b45309;
+            margin-bottom: 6px;
+            font-size: 1.02rem;
+        }
+        .bronze-detail {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #78350f;
+        }
+        .bronze-sub {
+            font-size: 0.9rem;
+            color: #92400e;
+            margin-top: 6px;
+        }
+        .mix-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .grid-mix {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .mix-card {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .mix-info div {
+            font-weight: bold;
+            font-size: 0.95rem;
+        }
+        .mix-info span {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+        .mix-status {
+            border-radius: 8px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            background: #f8fafc;
+        }
+        .mix-status.shortage {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: #991b1b;
+        }
+        .mix-status.surplus {
+            background: #ecfdf5;
+            border-color: #a7f3d0;
+            color: #065f46;
+        }
+        .mix-status.exact {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            color: #1e40af;
+        }
+        .status-main {
+            font-size: 1.15rem;
+            font-weight: bold;
+            margin-bottom: 6px;
+        }
+        .status-sub {
+            font-size: 0.92rem;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 0.92rem;
+        }
+        th, td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        th {
+            background: #f8fafc;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        /* ====== 頁面 2：每日/每週任務樣式 ====== */
+        .input-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        .input-group input, .input-group select {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.92rem;
+        }
+        .input-group input[type="text"] {
+            flex: 1;
+            min-width: 150px;
+        }
+        .account-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .account-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        .account-tag button {
+            background: none;
+            border: none;
+            color: #ef4444;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 0 2px;
+            font-size: 1rem;
+        }
+        .task-header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--border);
+        }
+        .inline-add-panel {
+            background: var(--event-bg);
+            border: 1px solid var(--event-border);
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 14px;
+            display: none;
+        }
+        .inline-add-panel.open {
+            display: block;
+            animation: fadeIn 0.15s ease-in-out;
+        }
+        .task-table-wrapper {
+            overflow-x: auto;
+        }
+        .task-table th, .task-table td {
+            text-align: center;
+            vertical-align: middle;
+        }
+        .task-table th:first-child, .task-table td:first-child {
+            text-align: left;
+            min-width: 290px;
+        }
+        .task-npc-badge {
+            display: inline-block;
+            background: #e2e8f0;
+            color: #334155;
+            font-size: 0.78rem;
+            padding: 2px 7px;
+            border-radius: 4px;
+            margin-right: 4px;
+            font-weight: bold;
+        }
+        .task-event-badge {
+            display: inline-block;
+            background: #ede9fe;
+            color: #6d28d9;
+            border: 1px solid #c4b5fd;
+            font-size: 0.76rem;
+            padding: 1px 6px;
+            border-radius: 4px;
+            margin-right: 4px;
+            font-weight: bold;
+        }
+        .task-name {
+            font-weight: bold;
+            font-size: 0.98rem;
+            color: #0f172a;
+        }
+        .task-desc {
+            font-size: 0.84rem;
+            color: #475569;
+            margin-top: 3px;
+        }
+        .task-reward {
+            font-size: 0.84rem;
+            color: var(--accent);
+            font-weight: 600;
+            margin-top: 2px;
+        }
+        .task-checkbox {
+            width: 22px;
+            height: 22px;
+            cursor: pointer;
+            accent-color: var(--success);
+        }
+        .sub-progress-tag {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--primary);
+            font-weight: bold;
+            margin-top: 2px;
+        }
+        .btn-mini-action {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            margin-left: 4px;
+        }
+        .btn-mini-action:hover {
+            background: #e2e8f0;
+        }
+        .btn-edit-task {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            margin-left: 4px;
+        }
+        .btn-edit-task:hover {
+            background: #bae6fd;
+        }
+        .btn-del-task {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: none;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            margin-left: 4px;
+        }
+        .empty-account-hint {
+            text-align: center;
+            padding: 26px;
+            color: var(--muted);
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px dashed var(--border);
+        }
+        .log-box {
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: monospace;
+            font-size: 0.82rem;
+            padding: 10px 14px;
+            border-radius: 8px;
+            max-height: 120px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        /* ====== 頁面 3：活動與BOSS提醒樣式 ====== */
+        .clock-banner {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .clock-time {
+            font-size: 2.2rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            font-variant-numeric: tabular-nums;
+        }
+        .clock-date {
+            color: #94a3b8;
+            font-size: 0.95rem;
+            margin-bottom: 4px;
+        }
+        .reminder-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .reminder-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .reminder-card::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 5px;
+        }
+        .card-fishing::before { background: #2563eb; }
+        .card-boss::before { background: #ef4444; }
+        .card-checkin::before { background: #10b981; }
+
+        .rem-title {
+            font-size: 1.15rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .rem-countdown {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #0f172a;
+            font-variant-numeric: tabular-nums;
+            margin: 8px 0;
+        }
+        .rem-next {
+            font-size: 0.9rem;
+            color: var(--muted);
+            background: #f8fafc;
+            padding: 8px 12px;
+            border-radius: 6px;
+        }
+        .per-card-settings {
+            margin-top: 14px;
+            background: #f8fafc;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .setting-row:last-child {
+            margin-bottom: 0;
+        }
+        .setting-row label {
+            font-weight: 600;
+            color: #334155;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .min-input-wrap {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .min-input-wrap input[type="number"] {
+            width: 56px;
+            padding: 4px 6px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        .sound-select-wrap {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex: 1;
+            justify-content: flex-end;
+        }
+        .sound-select-wrap select {
+            padding: 4px 8px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.85rem;
+            max-width: 140px;
+            background: white;
+        }
+        .btn-test-mini {
+            background: #e2e8f0;
+            border: none;
+            border-radius: 6px;
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: #1e293b;
+        }
+        .play-mode-box {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin-top: 8px;
+        }
+        .play-mode-title {
+            font-size: 0.82rem;
+            font-weight: bold;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 6px;
+            font-size: 0.88rem;
+            color: #1e293b;
+            cursor: pointer;
+            flex-wrap: wrap;
+        }
+        .radio-option:last-child {
+            margin-bottom: 0;
+        }
+        .radio-option input[type="number"] {
+            width: 54px;
+            padding: 2px 4px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+        .schedule-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 12px;
+        }
+        .pill {
+            padding: 4px 10px;
+            border-radius: 14px;
+            font-size: 0.85rem;
+            background: #f1f5f9;
+            color: var(--muted);
+            font-weight: 600;
+        }
+        .pill.next-up {
+            background: #dbeafe;
+            color: #1d4ed8;
+            border: 1px solid #93c5fd;
+        }
+        .pill.boss-next {
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+        }
+        .notify-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            padding: 14px 18px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .custom-audio-box {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px 18px;
+            margin-bottom: 20px;
+        }
+        .audio-upload-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .custom-sound-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .sound-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #f0fdfa;
+            border: 1px solid #99f6e4;
+            color: #0f766e;
+            padding: 4px 10px;
+            border-radius: 16px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .sound-chip button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0 2px;
+            font-size: 0.9rem;
+        }
+        .btn-stop-all {
+            background: #fee2e2;
+            border: 1px solid #fca5a5;
+            color: #b91c1c;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-stop-all.playing {
+            background: #ef4444;
+            color: white;
+            animation: pulseRed 1.2s infinite;
+        }
+        @keyframes pulseRed {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+            70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .free-sites-box {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border);
+        }
+        .site-links-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .site-link-card {
+            display: block;
+            text-decoration: none;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 12px;
+        }
+        .site-link-card:hover {
+            background: #eff6ff;
+            border-color: #93c5fd;
+        }
+        .site-link-name {
+            font-weight: bold;
+            font-size: 0.9rem;
+            color: var(--primary);
+        }
+        .site-link-desc {
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- 首頁常駐新手指南：所有功能操作說明與指令總覽 -->
+    <div class="guide-banner">
+        <div class="guide-header" onclick="toggleGuidePanel()">
+            <div class="guide-title">
+                <span>📖 公會模組與網頁助手：完整功能操作與指令一覽表（首次使用必看）</span>
+            </div>
+            <button type="button" class="guide-toggle-btn" id="guideToggleBtn">▲ 收合說明</button>
+        </div>
+        <div class="guide-body" id="guideBody">
+            <div class="guide-grid">
+                <div class="guide-card">
+                    <h4>🐟 1. 跨分流釣魚交付懸浮提示</h4>
+                    <p>在<strong>生存分流</strong>打開釣魚交付任務選單看一眼（有第二頁也點開看），模組會自動記憶任務；傳送回<strong>畫布（倉庫）分流</strong>後，對應木桶展示框上方會自動浮現需求、獎勵與背包數量（拿滿自動變綠色打勾）。</p>
+                </div>
+                <div class="guide-card">
+                    <h4>⚔️ 2. 公會裝備一鍵上架與私訊</h4>
+                    <p>打開背包或個人箱子，滑鼠指著多餘裝備按 <strong>K 鍵</strong>（可輸入免費贈送、遊戲幣價格或備註），裝備會即時同步到本網頁；在網頁點「💬 遊戲內私訊擁有者」會自動幫你填好 <code>/msg</code> 指令，按 Enter 即可送出。</p>
+                </div>
+                <div class="guide-card">
+                    <h4>👹 3. 雙數整點 BOSS 預警與活動鬧鐘</h4>
+                    <p>每逢雙數整點（00:00、02:00...）前，遊戲畫面上方中央會跳出醒目倒數字幕與提示音；網頁「活動提醒」分頁也可上傳自訂 MP3 歌曲作為釣魚比賽與 BOSS 鬧鐘。</p>
+                </div>
+                <div class="guide-card">
+                    <h4>⚙️ 4. 自由修改按鍵與自動同步</h4>
+                    <p>所有模組熱鍵皆可進入 Minecraft「<strong>選項 ➔ 控制 ➔ 按鍵設定</strong>」找到「公會助手模組」分類自由更改；開啟遊戲時本網頁會自動抓取引號 ID、魚露餘額與每日／每週任務完成狀態。</p>
+                </div>
+            </div>
+
+            <div class="cmd-ref-box">
+                <div class="cmd-ref-title">
+                    <span>⌨️ 遊戲內專屬指令與預設快捷鍵總覽（所有指令僅本地端執行，不會發送到伺服器公頻）</span>
+                    <span style="font-size:0.78rem; color:#94a3b8;">※ 快捷鍵皆可在遊戲「按鍵設定」中自訂</span>
+                </div>
+                <div class="cmd-grid">
+                    <div class="cmd-item">
+                        <span class="cmd-badge">K 鍵</span>
+                        <span class="cmd-desc">滑鼠指著背包或箱子裡的裝備按下，跳出價格/備註輸入框並一鍵上架至網頁。</span>
+                    </div>
+                    <div class="cmd-item">
+                        <span class="cmd-badge">H 鍵</span>
+                        <span class="cmd-desc">顯示 / 隱藏倉庫展示框上方的釣魚交付懸浮提示框。</span>
+                    </div>
+                    <div class="cmd-item">
+                        <span class="cmd-badge">L 鍵</span>
+                        <span class="cmd-desc">開啟 / 關閉雙數整點 BOSS 預警的遊戲內提示音。</span>
+                    </div>
+                    <div class="cmd-item">
+                        <span class="cmd-badge">/ghsell &lt;備註&gt;</span>
+                        <span class="cmd-desc">預先設定預設價格/備註（例：<code>/ghsell 3000遊戲幣</code>），之後連續按 K 鍵可直接套用批量上架。</span>
+                    </div>
+                    <div class="cmd-item">
+                        <span class="cmd-badge">/ghmylist</span>
+                        <span class="cmd-desc">在聊天欄列出你目前在網頁上架中的裝備清單與編號。</span>
+                    </div>
+                    <div class="cmd-item">
+                        <span class="cmd-badge">/ghdel &lt;編號|all&gt;</span>
+                        <span class="cmd-desc">手動從網頁撤下指定編號（或全部）上架裝備（交易直接丟出裝備時也會自動下架）。</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mod 連線狀態列（支援最多 5 開同步掃描） -->
+    <div class="mod-status-bar">
+        <div class="mod-indicator">
+            <span class="dot offline" id="modStatusDot"></span>
+            <span id="modStatusText">Minecraft 1.21.11 公會同步模組：未偵測到連線（可純手動使用，或開啟遊戲自動同步）</span>
+        </div>
+        <div style="font-size:0.82rem; color:var(--muted);">
+            本地連線埠：<code id="modPortLabel">127.0.0.1:25580 ~ 25584</code>
+        </div>
+    </div>
+
+    <!-- 頂部頁面切換選單 -->
+    <div class="nav-tabs">
+        <button class="nav-tab active" onclick="switchPage('equip', this)">⚔️ 公會裝備共享庫</button>
+        <button class="nav-tab" onclick="switchPage('calc', this)">🎣 公會強化球魚露計算機</button>
+        <button class="nav-tab" onclick="switchPage('tasks', this)">📋 每日 / 每週任務表</button>
+        <button class="nav-tab" onclick="switchPage('timers', this)">⏰ 釣魚比賽 / BOSS / 簽到提醒</button>
+    </div>
+
+    <!-- ==================== 頁面 0：公會裝備共享庫 ==================== -->
+    <div id="page-equip" class="page-section active">
+        <h1>⚔️ 公會裝備共享庫（即時同步 / 一鍵私訊擁有者）</h1>
+
+        <!-- 雲端資料庫連線設定列 -->
+        <div class="cloud-config-bar">
+            <div style="font-size:0.88rem;">
+                <strong>☁️ 公會即時共享狀態：</strong>
+                <span id="firebaseStatusText" style="color:var(--warning); font-weight:bold;">尚未綁定 Firebase 資料庫網址（目前顯示範例預覽與本機同步資料）</span>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <button type="button" class="btn-primary" style="padding:6px 12px; font-size:0.85rem;" onclick="configureFirebaseUrl()">⚙️ 設定公會雲端網址</button>
+                <button type="button" class="btn-reset-sub" onclick="refreshEquipmentList()">🔄 立即刷新清單</button>
+            </div>
+        </div>
+
+        <!-- 多維度篩選器 -->
+        <div class="result-box" style="padding:16px;">
+            <div class="filter-grid">
+                <div class="filter-item">
+                    <label>🛡️ 適用職業篩選</label>
+                    <select id="filterJob" onchange="renderEquipmentGrid()">
+                        <option value="">全部職業</option>
+                        <option value="吟遊詩人">吟遊詩人</option>
+                        <option value="龍戰士">龍戰士</option>
+                        <option value="德魯伊">德魯伊</option>
+                        <option value="槍手">槍手</option>
+                        <option value="法師">法師</option>
+                        <option value="武術家">武術家（武鬥家）</option>
+                        <option value="喚靈師">喚靈師</option>
+                        <option value="牧師">牧師</option>
+                        <option value="聖騎士">聖騎士</option>
+                        <option value="狩王">狩王</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label>📊 裝備等級篩選</label>
+                    <select id="filterLevel" onchange="renderEquipmentGrid()">
+                        <option value="">全部等級</option>
+                        <option value="0">Lv. 0</option>
+                        <option value="10">Lv. 10</option>
+                        <option value="20">Lv. 20</option>
+                        <option value="30">Lv. 30</option>
+                        <option value="40">Lv. 40</option>
+                        <option value="50">Lv. 50</option>
+                        <option value="60">Lv. 60</option>
+                        <option value="70">Lv. 70</option>
+                        <option value="80">Lv. 80（預留）</option>
+                        <option value="90">Lv. 90（預留）</option>
+                        <option value="100">Lv. 100（預留）</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label>✨ 裝備品質</label>
+                    <select id="filterRarity" onchange="renderEquipmentGrid()">
+                        <option value="">全部品質</option>
+                        <option value="神話">神話</option>
+                        <option value="傳說">傳說</option>
+                        <option value="史詩">史詩</option>
+                        <option value="稀有">稀有</option>
+                        <option value="優秀">優秀</option>
+                        <option value="精良">精良</option>
+                        <option value="普通">普通</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label>📦 裝備類型</label>
+                    <select id="filterType" onchange="renderEquipmentGrid()">
+                        <option value="">全部類型</option>
+                        <option value="武器">武器</option>
+                        <option value="防具">防具</option>
+                        <option value="飾品">飾品</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label>🔍 關鍵字（名稱 / 詞條 / 屬性 / 持有者）</label>
+                    <input type="text" id="filterKeyword" placeholder="例：前衛、暴擊、移動速度..." oninput="renderEquipmentGrid()">
+                </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.84rem; color:var(--muted);">
+                <span id="equipCountLabel">目前共有 0 件公會共享裝備</span>
+                <button type="button" class="btn-mini-action" onclick="clearEquipFilters()">清除篩選條件</button>
+            </div>
+        </div>
+
+        <div class="equip-grid" id="equipGridContainer"></div>
+    </div>
+
+    <!-- ==================== 頁面 1：公會自用版魚露計算機 ==================== -->
+    <div id="page-calc" class="page-section">
+        <h1>🎣 公會自用強化球魚露計算機</h1>
+
+        <div class="skill-config-grid">
+            <div class="skill-field">
+                <label>💧 目前擁有魚露餘額（多開可點擊切換帳號）</label>
+                <div class="skill-input-row">
+                    <input type="number" id="currentBalanceInput" value="0" min="0" oninput="saveCalcSkills(); calculate();">
+                    <span>魚露</span>
+                </div>
+                <div id="multiAccountBalanceBar" style="display:flex; flex-wrap:wrap; gap:4px; margin-top:6px;"></div>
+            </div>
+            <div class="skill-field">
+                <label>📉 強化球魚露消耗減免（自訂 %）</label>
+                <div class="skill-input-row">
+                    <input type="number" id="ballDiscountPct" value="0" min="0" max="100" step="0.1" oninput="saveCalcSkills(); calculate();">
+                    <span>%</span>
+                </div>
+            </div>
+            <div class="skill-field">
+                <label>🎯 精準切割加成（自訂 %，滿級 40%）</label>
+                <div class="skill-input-row">
+                    <input type="number" id="precisionSkillPct" value="0" min="0" max="500" step="0.1" oninput="saveCalcSkills(); calculate();">
+                    <span>%</span>
+                </div>
+            </div>
+            <div class="skill-field">
+                <label>🔪 熟練片魚加成（自訂 %）</label>
+                <div class="skill-input-row">
+                    <input type="number" id="filletSkillPct" value="0" min="0" max="500" step="0.1" oninput="saveCalcSkills(); calculate();">
+                    <span>%</span>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+            <div style="font-size:0.88rem; color:var(--muted);">
+                💡 計算公式：<strong>單隻魚露 = 基礎魚露 × (1 + 精準切割% + 熟練片魚%)</strong>（兩項技能獨立依基礎魚露加成）
+            </div>
+            <button class="btn-reset" onclick="resetAll()">全部強化球歸零</button>
+        </div>
+
+        <div class="grid-balls" id="ballList"></div>
+
+        <div class="result-box">
+            <div class="summary-row">
+                <div class="stat-card">
+                    <div class="stat-label">原始所需魚露（未減免）</div>
+                    <div class="stat-value" id="rawTotal">0</div>
+                </div>
+                <div class="stat-card highlight">
+                    <div class="stat-label" id="finalLabel">減免 0% 後實際所需魚露</div>
+                    <div class="stat-value" id="finalTotal">0</div>
+                </div>
+                <div class="stat-card remain-ok" id="remainCard">
+                    <div class="stat-label" id="remainLabel">製作後剩餘魚露餘額</div>
+                    <div class="stat-value" id="remainTotal">0</div>
+                </div>
+            </div>
+
+            <h2>🐟 單一魚種需要剖多少才能湊齊（依你的片魚技能加成計算）</h2>
+            <div class="bronze-highlight">
+                <div class="bronze-title" id="bronzeTitle">【青銅星級魚類】基礎 20 / 隻（目前加成後：20.0 / 隻｜1組64隻 = 1,280｜1盒27組 = 34,560）</div>
+                <div class="bronze-detail" id="bronzeResult">0 盒 + 0 組 + 0 隻（剛剛好）</div>
+                <div class="bronze-sub" id="bronzeSub">若全用「組」計算：0 組（0 隻）</div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>魚種星級</th>
+                        <th>單隻基礎 + 雙技能加成明細</th>
+                        <th>1 組（64 隻）可得魚露</th>
+                        <th>補足差額所需數量（向上取整）</th>
+                    </tr>
+                </thead>
+                <tbody id="otherFishTable"></tbody>
+            </table>
+        </div>
+
+        <div class="result-box">
+            <div class="mix-header">
+                <h2>⚖️ 手邊庫存魚貨試算（輸入你背包/箱子裡的魚，算夠不夠做）</h2>
+                <button class="btn-reset-sub" onclick="resetMix()">清空庫存數量</button>
+            </div>
+
+            <div class="grid-mix" id="mixList"></div>
+
+            <div class="mix-status exact" id="mixStatusBox">
+                <div class="status-main" id="mixStatusMain">庫存魚貨可剖出：0 魚露（加上現有餘額共 0 魚露）</div>
+                <div class="status-sub" id="mixStatusSub">尚未選擇任何強化球。</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 頁面 2：每日 / 每週任務確認表 ==================== -->
+    <div id="page-tasks" class="page-section">
+        <h1>📋 公會多帳號每日 / 每週任務確認表</h1>
+
+        <div class="result-box">
+            <h2>👤 帳號 ID 管理（開啟遊戲自動抓取 ID，也可手動新增）</h2>
+            <div class="input-group">
+                <input type="text" id="newAccountId" placeholder="輸入遊戲 ID 或分身名稱" onkeypress="if(event.key==='Enter') addAccount()">
+                <button class="btn-primary" onclick="addAccount()">＋ 新增帳號</button>
+                <button class="btn-reset-sub" onclick="exportGuildConfig()">📤 匯出公會任務設定碼</button>
+                <button class="btn-reset-sub" onclick="importGuildConfig()">📥 匯入公會任務設定碼</button>
+            </div>
+            <div class="account-tags" id="accountListTags"></div>
+        </div>
+
+        <div id="taskListsContainer">
+            <!-- 每日任務區塊 -->
+            <div class="result-box">
+                <div class="task-header-bar">
+                    <div>
+                        <h2 style="margin:0;">☀️ 每日任務清單（含公會補給、特價修復石與活動每日項目）</h2>
+                        <div style="font-size:0.82rem; color:var(--muted);">不想解的任務可按「🙈 隱藏」；活動結束時按「🙈 隱藏」即可保留設定明年直接復原或按「✏️ 修改」微調！</div>
+                    </div>
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                        <button class="btn-event" onclick="openDailyAddPanel('活動每日副本')">＋ 新增活動每日副本</button>
+                        <button class="btn-primary" onclick="openDailyAddPanel('活動每日任務')">＋ 新增活動每日任務 / 自訂項目</button>
+                        <label style="font-size:0.85rem; cursor:pointer;">
+                            <input type="checkbox" id="showHiddenTasks" onchange="renderTasksPage()"> 顯示已隱藏任務
+                        </label>
+                        <button class="btn-reset-sub" onclick="resetProgress('daily')">🔄 重置「每日」勾選</button>
+                    </div>
+                </div>
+
+                <!-- 每日專屬快速新增 / 編輯面板 -->
+                <div class="inline-add-panel" id="dailyAddPanel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <strong id="dailyPanelTitle" style="color:#5b21b6;">🎉 新增活動每日副本 / 活動每日任務（永久保存，明年可直接復原或修改）</strong>
+                        <button class="btn-mini-action" onclick="closeDailyAddPanel()">✕ 收合</button>
+                    </div>
+                    <input type="hidden" id="editDailyTaskId" value="">
+                    <div class="input-group">
+                        <select id="dailyCategorySelect">
+                            <option value="活動每日副本">🎉 活動每日副本</option>
+                            <option value="活動每日任務">🎉 活動每日任務</option>
+                            <option value="一般每日任務">☀️ 一般每日任務</option>
+                        </select>
+                        <input type="text" id="dailyTaskNpc" placeholder="活動名稱 / 發布 NPC（例：聖誕活動副本）" style="max-width:210px;">
+                        <input type="text" id="dailyTaskName" placeholder="任務或副本名稱（必填，例：每日雪人副本通關）">
+                        <input type="text" id="dailyTaskReward" placeholder="任務獎勵（選填，例：聖誕代幣 x10）">
+                    </div>
+                    <div class="input-group" style="margin-bottom:0;">
+                        <input type="text" id="dailyTaskDesc" placeholder="目標說明（選填，例：通關活動副本 1 次並領取寶箱）">
+                        <input type="text" id="dailyTaskKeywords" placeholder="自動完成比對字詞（選填，逗號隔開）">
+                        <button class="btn-event" id="btnSaveDailyTask" onclick="saveDailyTaskForm()">💾 儲存並加入每日清單</button>
+                    </div>
+                </div>
+
+                <div class="task-table-wrapper" id="dailyTaskTableArea"></div>
+            </div>
+
+            <!-- 每週任務區塊 -->
+            <div class="result-box">
+                <div class="task-header-bar">
+                    <div>
+                        <h2 style="margin:0;">📅 每週任務清單（每週一凌晨 02:00 刷新）</h2>
+                        <div style="font-size:0.82rem; color:var(--muted);">舊的沒解完接不了新的，記得週一凌晨兩點前完成！</div>
+                    </div>
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                        <button class="btn-primary" onclick="openWeeklyAddPanel()">＋ 新增每週任務</button>
+                        <button class="btn-reset-sub" onclick="resetProgress('weekly')">🔄 重置「每週」勾選</button>
+                    </div>
+                </div>
+
+                <!-- 每週快速新增 / 編輯面板 -->
+                <div class="inline-add-panel" id="weeklyAddPanel" style="background:#f8fafc; border-color:var(--border);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <strong id="weeklyPanelTitle" style="color:#0f172a;">➕ 新增 / 編輯每週任務</strong>
+                        <button class="btn-mini-action" onclick="closeWeeklyAddPanel()">✕ 收合</button>
+                    </div>
+                    <input type="hidden" id="editWeeklyTaskId" value="">
+                    <div class="input-group">
+                        <input type="text" id="weeklyTaskNpc" placeholder="發布 NPC（選填）" style="max-width:180px;">
+                        <input type="text" id="weeklyTaskName" placeholder="每週任務名稱（必填）">
+                        <input type="text" id="weeklyTaskReward" placeholder="任務獎勵（選填）">
+                    </div>
+                    <div class="input-group" style="margin-bottom:0;">
+                        <input type="text" id="weeklyTaskDesc" placeholder="目標說明（選填）">
+                        <input type="text" id="weeklyTaskKeywords" placeholder="自動完成比對字詞（選填，逗號隔開）">
+                        <button class="btn-primary" id="btnSaveWeeklyTask" onclick="saveWeeklyTaskForm()">💾 儲存並加入每週清單</button>
+                    </div>
+                </div>
+
+                <div class="task-table-wrapper" id="weeklyTaskTableArea"></div>
+            </div>
+
+            <!-- Mod 即時偵測日誌 -->
+            <div class="result-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h2 style="margin:0; font-size:1rem;">📜 Mod 系統訊息與餘額同步紀錄（最近 15 筆）</h2>
+                    <button class="btn-reset-sub" onclick="clearModLogs()">清空紀錄</button>
+                </div>
+                <div class="log-box" id="modLogBox">尚無同步紀錄。開啟遊戲並裝入 GuildHelper Mod 後，系統發獎訊息與魚露餘額會即時顯示於此。</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 頁面 3：釣魚比賽 / BOSS / 簽到提醒 ==================== -->
+    <div id="page-timers" class="page-section">
+        <h1>⏰ 釣魚比賽 / BOSS 刷新 / 簽到提醒</h1>
+
+        <div class="clock-banner">
+            <div class="clock-date" id="currentDateText">載入中...</div>
+            <div class="clock-time" id="currentTimeText">00:00:00</div>
+        </div>
+
+        <div class="notify-bar">
+            <div>
+                <strong>🔔 提醒總開關（支援各自獨立設定提前分鐘數、音效與播放模式）</strong>
+                <div style="font-size: 0.85rem; color: #92400e;">請保持此分頁開啟並開啟總開關，到達您設定的提前分鐘數時即會自動依照您選的模式播放音效與桌面通知。</div>
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; font-weight:bold; cursor:pointer;">
+                <input type="checkbox" id="notifyMasterToggle" style="width:18px; height:18px;" onchange="toggleMasterNotifications(this)">
+                啟用提醒功能
+            </label>
+        </div>
+
+        <div class="custom-audio-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div style="font-weight:bold; font-size:1rem;">🎵 自訂音效庫（大容量記憶版，無檔案大小上限限制）</div>
+                <button class="btn-stop-all" id="btnGlobalStop" onclick="stopCurrentAudio()">⏹ 停止播放音效</button>
+            </div>
+            <div style="font-size:0.85rem; color:var(--muted); margin-top:4px;">支援任意大小的 MP3 / WAV / OGG / FLAC 等音檔（包含整首歌曲），上傳後自動永久記憶！</div>
+            <div class="audio-upload-row">
+                <input type="file" id="customAudioFile" accept="audio/*" style="font-size:0.9rem;">
+                <button class="btn-primary" id="btnUploadAudio" onclick="uploadCustomAudio()">＋ 上傳並加入音效選單</button>
+            </div>
+            <div class="custom-sound-list" id="customSoundList"></div>
+
+            <div class="free-sites-box">
+                <div style="font-size:0.88rem; font-weight:bold; color:#334155;">🌐 免費音樂與音效下載網站推薦（免註冊、可直接下載 MP3 / WAV）：</div>
+                <div class="site-links-grid">
+                    <a class="site-link-card" href="https://pixabay.com/music/" target="_blank" rel="noopener noreferrer">
+                        <div class="site-link-name">🎵 Pixabay Music（支援中文）</div>
+                        <div class="site-link-desc">海量免費無版稅背景音樂，免註冊一鍵下載 MP3</div>
+                    </a>
+                    <a class="site-link-card" href="https://pixabay.com/sound-effects/" target="_blank" rel="noopener noreferrer">
+                        <div class="site-link-name">🔔 Pixabay Sound Effects</div>
+                        <div class="site-link-desc">超過 11 萬種免費提示音、鈴聲與遊戲音效</div>
+                    </a>
+                    <a class="site-link-card" href="https://mixkit.co/free-sound-effects/" target="_blank" rel="noopener noreferrer">
+                        <div class="site-link-name">✨ Mixkit Free Sound Effects</div>
+                        <div class="site-link-desc">高品質通知音、遊戲提示音與轉場音效，免登入下載</div>
+                    </a>
+                    <a class="site-link-card" href="https://taira-komori.jpn.org/freesoundtw.html" target="_blank" rel="noopener noreferrer">
+                        <div class="site-link-name">🎮 小森平的免費下載音效</div>
+                        <div class="site-link-desc">繁體中文介面，內含大量經典遊戲、按鈕與警報音效</div>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="reminder-grid">
+            <!-- 1. 釣魚比賽 -->
+            <div class="reminder-card card-fishing">
+                <div>
+                    <div class="rem-title">
+                        <span>🎣 每日釣魚比賽</span>
+                        <span style="font-size:0.85rem; color:#2563eb;">每日 8 場</span>
+                    </div>
+                    <div class="rem-countdown" id="fishingCountdown">--:--:--</div>
+                    <div class="rem-next" id="fishingNextText">下一場時間：計算中...</div>
+
+                    <div class="per-card-settings">
+                        <div class="setting-row">
+                            <label><input type="checkbox" id="enable-fishing" onchange="saveReminderSettings()"> 開啟此項提醒</label>
+                            <div class="min-input-wrap">
+                                <span>提前</span>
+                                <input type="number" id="min-fishing" min="0" max="59" value="5" onchange="saveReminderSettings()">
+                                <span>分鐘</span>
+                            </div>
+                        </div>
+                        <div class="setting-row">
+                            <span style="font-weight:600; color:#334155;">專屬音效：</span>
+                            <div class="sound-select-wrap">
+                                <select id="sound-fishing" onchange="saveReminderSettings()"></select>
+                                <button class="btn-test-mini" onclick="testCardSound('fishing')">▶ 試聽</button>
+                            </div>
+                        </div>
+                        <div class="play-mode-box">
+                            <div class="play-mode-title">🔊 響鈴方式（3 選 1）：</div>
+                            <label class="radio-option"><input type="radio" name="mode-fishing" value="once" onchange="saveReminderSettings()"><span>響一聲就停</span></label>
+                            <label class="radio-option"><input type="radio" name="mode-fishing" value="duration" onchange="saveReminderSettings()"><span>響</span><input type="number" id="dur-fishing" min="1" max="600" value="10" onchange="saveReminderSettings()"><span>秒後自動停</span></label>
+                            <label class="radio-option"><input type="radio" name="mode-fishing" value="until_stop" onchange="saveReminderSettings()"><span>循環響到自己按停止</span></label>
+                        </div>
+                    </div>
+                </div>
+                <div class="schedule-pills" id="fishingPills"></div>
+            </div>
+
+            <!-- 2. BOSS 刷新 -->
+            <div class="reminder-card card-boss">
+                <div>
+                    <div class="rem-title">
+                        <span>👹 世界 BOSS 刷新</span>
+                        <span style="font-size:0.85rem; color:#ef4444;">每 2 小時</span>
+                    </div>
+                    <div class="rem-countdown" id="bossCountdown">--:--:--</div>
+                    <div class="rem-next" id="bossNextText">下次刷新：計算中...</div>
+
+                    <div class="per-card-settings">
+                        <div class="setting-row">
+                            <label><input type="checkbox" id="enable-boss" onchange="saveReminderSettings()"> 開啟此項提醒</label>
+                            <div class="min-input-wrap">
+                                <span>提前</span>
+                                <input type="number" id="min-boss" min="0" max="59" value="2" onchange="saveReminderSettings()">
+                                <span>分鐘</span>
+                            </div>
+                        </div>
+                        <div class="setting-row">
+                            <span style="font-weight:600; color:#334155;">專屬音效：</span>
+                            <div class="sound-select-wrap">
+                                <select id="sound-boss" onchange="saveReminderSettings()"></select>
+                                <button class="btn-test-mini" onclick="testCardSound('boss')">▶ 試聽</button>
+                            </div>
+                        </div>
+                        <div class="play-mode-box">
+                            <div class="play-mode-title">🔊 響鈴方式（3 選 1）：</div>
+                            <label class="radio-option"><input type="radio" name="mode-boss" value="once" onchange="saveReminderSettings()"><span>響一聲就停</span></label>
+                            <label class="radio-option"><input type="radio" name="mode-boss" value="duration" onchange="saveReminderSettings()"><span>響</span><input type="number" id="dur-boss" min="1" max="600" value="15" onchange="saveReminderSettings()"><span>秒後自動停</span></label>
+                            <label class="radio-option"><input type="radio" name="mode-boss" value="until_stop" onchange="saveReminderSettings()"><span>循環響到自己按停止</span></label>
+                        </div>
+                    </div>
+                </div>
+                <div class="schedule-pills" id="bossPills"></div>
+            </div>
+
+            <!-- 3. 每日簽到 -->
+            <div class="reminder-card card-checkin">
+                <div>
+                    <div class="rem-title">
+                        <span>📅 每日簽到重置</span>
+                        <span style="font-size:0.85rem; color:#059669;">每日 00:00</span>
+                    </div>
+                    <div class="rem-countdown" id="checkinCountdown">--:--:--</div>
+                    <div class="rem-next" id="checkinNextText">距離下次簽到重置：計算中...</div>
+
+                    <div class="per-card-settings">
+                        <div class="setting-row">
+                            <label><input type="checkbox" id="enable-checkin" onchange="saveReminderSettings()"> 開啟此項提醒</label>
+                            <div class="min-input-wrap">
+                                <span>提前</span>
+                                <input type="number" id="min-checkin" min="0" max="59" value="1" onchange="saveReminderSettings()">
+                                <span>分鐘</span>
+                            </div>
+                        </div>
+                        <div class="setting-row">
+                            <span style="font-weight:600; color:#334155;">專屬音效：</span>
+                            <div class="sound-select-wrap">
+                                <select id="sound-checkin" onchange="saveReminderSettings()"></select>
+                                <button class="btn-test-mini" onclick="testCardSound('checkin')">▶ 試聽</button>
+                            </div>
+                        </div>
+                        <div class="play-mode-box">
+                            <div class="play-mode-title">🔊 響鈴方式（3 選 1）：</div>
+                            <label class="radio-option"><input type="radio" name="mode-checkin" value="once" onchange="saveReminderSettings()"><span>響一聲就停</span></label>
+                            <label class="radio-option"><input type="radio" name="mode-checkin" value="duration" onchange="saveReminderSettings()"><span>響</span><input type="number" id="dur-checkin" min="1" max="600" value="5" onchange="saveReminderSettings()"><span>秒後自動停</span></label>
+                            <label class="radio-option"><input type="radio" name="mode-checkin" value="until_stop" onchange="saveReminderSettings()"><span>循環響到自己按停止</span></label>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top: 12px; font-size: 0.85rem; color: var(--muted);">
+                    💡 提示：若選擇「循環響到自己按停止」，提醒響起時可點擊上方紅色「⏹ 停止播放音效」按鈕關閉聲音。
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    /* =========================================================
+       新手功能說明面板收合控制
+    ========================================================= */
+    function toggleGuidePanel() {
+        const body = document.getElementById("guideBody");
+        const btn = document.getElementById("guideToggleBtn");
+        const isCollapsed = body.classList.toggle("collapsed");
+        btn.innerText = isCollapsed ? "▼ 展開功能與指令說明" : "▲ 收合說明";
+    }
+
+    /* =========================================================
+       分頁切換邏輯
+    ========================================================= */
+    function switchPage(pageId, btnEl) {
+        document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
+        document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+        document.getElementById('page-' + pageId).classList.add('active');
+        btnEl.classList.add('active');
+    }
+
+    /* =========================================================
+       功能 0：公會裝備共享庫（Firebase Realtime DB + 一鍵私訊擁有者）
+    ========================================================= */
+    // 若你有建立好 Firebase Realtime Database，可直接將網址填在下方引號中（例："https://xxx-default-rtdb.firebaseio.com"），所有成員免設定即自動連線！
+    const DEFAULT_FIREBASE_URL = "https://milestone-2b73f-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const STORAGE_KEY_FIREBASE_URL = "guild_helper_firebase_url_v1";
+
+    let firebaseBaseUrl = localStorage.getItem(STORAGE_KEY_FIREBASE_URL) || DEFAULT_FIREBASE_URL;
+    let sharedEquipments = [];
+    let activeModPorts = [];
+
+    // 預覽範例裝備（未連接雲端資料庫時顯示，讓公會成員一進來就能看懂版面與操作方式）
+    const sampleEquipments = [
+        {
+            id: "sample_1",
+            owner: "Khakiowo030",
+            itemName: "強化巡守戰靴",
+            affixes: [
+                { text: "前衛", color: "#4ade80" },
+                { text: "影殺", color: "#facc15" },
+                { text: "鬆軟皮革", color: "#e2e8f0" }
+            ],
+            level: 20,
+            jobs: ["槍手", "狩王"],
+            equipType: "防具",
+            durability: "2200/2200",
+            stats: [
+                "物理暴擊率: +1.5%",
+                "物理暴傷: +3%",
+                "物理傷害: +2.2%",
+                "武器傷害: +5%",
+                "防禦力: +10.3",
+                "閃避率: +0.7%",
+                "生命值: +6.9",
+                "耐力上限: +6.9",
+                "耐力恢復: +0.33",
+                "移動速度: 0.26/s"
+            ],
+            gems: [
+                "〈空〉 生命寶石槽",
+                "〈空〉 生命寶石槽",
+                "〈空〉 速度寶石槽"
+            ],
+            rarity: "史詩",
+            rarityColor: "#e879f9",
+            priceNote: "免費贈送（範例預覽）",
+            timestamp: Date.now()
+        }
+    ];
+
+    function getCleanFirebaseUrl() {
+        let u = (firebaseBaseUrl || "").trim();
+        if (!u) return "";
+        return u.replace(/\/+$/, "");
+    }
+
+    function configureFirebaseUrl() {
+        const current = getCleanFirebaseUrl();
+        const input = prompt(
+            "請貼上公會 Firebase Realtime Database 網址\n（格式如：https://你的專案-default-rtdb.firebaseio.com）：",
+            current
+        );
+        if (input === null) return;
+        const cleaned = input.trim().replace(/\/+$/, "");
+        if (cleaned && !cleaned.startsWith("https://")) {
+            alert("❌ 網址必須以 https:// 開頭！");
+            return;
+        }
+        firebaseBaseUrl = cleaned;
+        localStorage.setItem(STORAGE_KEY_FIREBASE_URL, firebaseBaseUrl);
+        syncFirebaseUrlToLocalMods();
+        refreshEquipmentList();
+    }
+
+    // 將設定好的 Firebase 網址同步推送給本地端連線中的模組，讓模組按 K 鍵或丟出裝備時自動讀寫同一個雲端庫
+    async function syncFirebaseUrlToLocalMods() {
+        const url = getCleanFirebaseUrl();
+        if (!url || activeModPorts.length === 0) return;
+        for (const port of activeModPorts) {
+            try {
+                await fetch(`http://127.0.0.1:${port}/config`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ firebaseUrl: url })
+                });
+            } catch (e) {}
+        }
+    }
+
+    async function refreshEquipmentList() {
+        const baseUrl = getCleanFirebaseUrl();
+        const statusEl = document.getElementById("firebaseStatusText");
+
+        if (!baseUrl) {
+            statusEl.style.color = "var(--warning)";
+            statusEl.innerText = "尚未綁定 Firebase 資料庫網址（目前顯示範例預覽，設定後全公會 31 人即時同步）";
+            sharedEquipments = [...sampleEquipments];
+            renderEquipmentGrid();
+            return;
+        }
+
+        try {
+            const resp = await fetch(`${baseUrl}/equipments.json`, { cache: "no-store" });
+            if (!resp.ok) throw new Error("HTTP " + resp.status);
+            const data = await resp.json();
+
+            const list = [];
+            if (data && typeof data === "object") {
+                Object.entries(data).forEach(([key, val]) => {
+                    if (val && typeof val === "object") {
+                        list.push({ id: key, ...val });
+                    }
+                });
+            }
+            list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            sharedEquipments = list;
+
+            statusEl.style.color = "var(--success)";
+            statusEl.innerText = `🟢 已連線公會雲端資料庫（即時同步中，目前共 ${list.length} 件裝備）`;
+            renderEquipmentGrid();
+        } catch (err) {
+            statusEl.style.color = "var(--danger)";
+            statusEl.innerText = `❌ 雲端連線失敗（請確認 Firebase 網址與讀寫權限規則）：${err.message}`;
+        }
+    }
+
+    function clearEquipFilters() {
+        document.getElementById("filterJob").value = "";
+        document.getElementById("filterLevel").value = "";
+        document.getElementById("filterRarity").value = "";
+        document.getElementById("filterType").value = "";
+        document.getElementById("filterKeyword").value = "";
+        renderEquipmentGrid();
+    }
+
+    function getRarityCssClass(rarity) {
+        if (!rarity) return "";
+        if (rarity.includes("神話") || rarity.includes("傳說")) return "rarity-legendary";
+        if (rarity.includes("史詩")) return "rarity-epic";
+        if (rarity.includes("稀有")) return "rarity-rare";
+        if (rarity.includes("優秀") || rarity.includes("精良")) return "rarity-uncommon";
+        return "rarity-common";
+    }
+
+    function renderEquipmentGrid() {
+        const container = document.getElementById("equipGridContainer");
+        const countLabel = document.getElementById("equipCountLabel");
+
+        const jobFilter = document.getElementById("filterJob").value.trim();
+        const levelFilterStr = document.getElementById("filterLevel").value.trim();
+        const rarityFilter = document.getElementById("filterRarity").value.trim();
+        const typeFilter = document.getElementById("filterType").value.trim();
+        const kwFilter = document.getElementById("filterKeyword").value.trim().toLowerCase();
+
+        const filtered = sharedEquipments.filter(eq => {
+            if (jobFilter) {
+                const jobsArr = Array.isArray(eq.jobs) ? eq.jobs : String(eq.jobs || "").split(/[,，、\s]+/);
+                const matchedJob = jobsArr.some(j => {
+                    if (jobFilter === "武術家") return j.includes("武術家") || j.includes("武鬥家");
+                    return j.includes(jobFilter);
+                });
+                if (!matchedJob) return false;
+            }
+            if (levelFilterStr !== "") {
+                const targetLv = parseInt(levelFilterStr, 10);
+                const eqLv = parseInt(eq.level, 10);
+                if (isNaN(eqLv) || eqLv !== targetLv) return false;
+            }
+            if (rarityFilter && !(eq.rarity || "").includes(rarityFilter)) return false;
+            if (typeFilter && !(eq.equipType || "").includes(typeFilter)) return false;
+            if (kwFilter) {
+                const affixText = (eq.affixes || []).map(a => typeof a === "string" ? a : a.text).join(" ");
+                const statsText = (eq.stats || []).join(" ");
+                const gemsText = (eq.gems || []).join(" ");
+                const haystack = `${eq.itemName || ""} ${affixText} ${statsText} ${gemsText} ${eq.owner || ""} ${eq.priceNote || ""}`.toLowerCase();
+                if (!haystack.includes(kwFilter)) return false;
+            }
+            return true;
+        });
+
+        countLabel.innerText = `顯示 ${filtered.length} / 共 ${sharedEquipments.length} 件公會共享裝備`;
+
+        if (filtered.length === 0) {
+            container.innerHTML = `<div class="empty-account-hint" style="grid-column: 1 / -1;">目前沒有符合篩選條件的裝備（在遊戲內把滑鼠指著裝備按 <strong>K 鍵</strong> 即可即時上架分享！）</div>`;
+            return;
+        }
+
+        container.innerHTML = filtered.map(eq => {
+            const affixesHtml = (eq.affixes || []).map(a => {
+                const text = typeof a === "string" ? a : (a.text || "");
+                const color = typeof a === "string" ? "#4ade80" : (a.color || "#4ade80");
+                return `<span class="affix-tag" style="color:${escapeAttr(color)};">[${escapeHtml(text)}]</span>`;
+            }).join("");
+
+            const jobsText = Array.isArray(eq.jobs) ? eq.jobs.join(", ") : (eq.jobs || "全職業");
+            const statsHtml = (eq.stats || []).map(s => `<div>• ${escapeHtml(s)}</div>`).join("");
+            const gemsHtml = (eq.gems && eq.gems.length > 0)
+                ? `<div class="equip-divider"></div><div class="equip-gems-list">${eq.gems.map(g => `<div>💠 ${escapeHtml(g)}</div>`).join("")}</div>`
+                : "";
+
+            const priceStr = (eq.priceNote || "免費贈送").trim();
+            const isPaid = !priceStr.includes("免費") && !priceStr.includes("贈送");
+            const rarityColor = eq.rarityColor || "#e879f9";
+
+            return `
+                <div class="equip-card ${getRarityCssClass(eq.rarity)}">
+                    <div>
+                        <div class="equip-title-row">
+                            ${affixesHtml}
+                            <span style="color:${escapeAttr(rarityColor)};">${escapeHtml(eq.itemName || "未知裝備")}</span>
+                        </div>
+                        <div class="equip-divider"></div>
+                        <div class="equip-meta">
+                            <div>等級：<strong>${escapeHtml(String(eq.level || "?"))}</strong></div>
+                            <div>類型：<strong>${escapeHtml(eq.equipType || "裝備")}</strong></div>
+                            <div style="grid-column: 1 / -1;">職業：<strong>${escapeHtml(jobsText)}</strong></div>
+                            ${eq.durability ? `<div style="grid-column: 1 / -1;">耐久：${escapeHtml(eq.durability)}</div>` : ""}
+                        </div>
+                        ${statsHtml ? `<div class="equip-divider"></div><div class="equip-stats-list">${statsHtml}</div>` : ""}
+                        ${gemsHtml}
+                    </div>
+
+                    <div>
+                        <div class="equip-divider"></div>
+                        <div class="equip-footer-info">
+                            <span style="color:${escapeAttr(rarityColor)}; font-weight:bold;">${escapeHtml(eq.rarity || "普通")}</span>
+                            <span class="price-badge ${isPaid ? 'paid' : ''}">${escapeHtml(priceStr)}</span>
+                        </div>
+                        <div style="font-size:0.78rem; color:#94a3b8; margin-top:4px;">
+                            持有者：<strong>${escapeHtml(eq.owner || "未知")}</strong>
+                        </div>
+                        <div class="equip-actions">
+                            <button type="button" class="btn-whisper" onclick="whisperEquipOwner('${escapeAttr(eq.owner || "")}', '${escapeAttr(eq.rarity || "")}', '${escapeAttr(eq.itemName || "")}', '${escapeAttr(priceStr)}')">
+                                💬 遊戲內私訊擁有者
+                            </button>
+                            <button type="button" class="btn-sold" onclick="removeSharedEquipment('${escapeAttr(eq.id)}', '${escapeAttr(eq.itemName || "")}')">
+                                已送出/下架
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    async function whisperEquipOwner(owner, rarity, itemName, priceNote) {
+        if (!owner) return;
+        const msgContent = `你好，我想向你詢問公會網頁上的【${rarity}】${itemName}（${priceNote}）！`;
+        const fullCommand = `/msg ${owner} ${msgContent}`;
+
+        // 優先透過本機模組自動打開遊戲輸入框並填入 /msg 指令
+        if (activeModPorts.length > 0) {
+            const targetPort = activeModPorts[0];
+            try {
+                const resp = await fetch(`http://127.0.0.1:${targetPort}/whisper`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ command: fullCommand })
+                });
+                if (resp.ok) {
+                    alert(`✅ 已為你開啟遊戲聊天輸入框並自動填入私訊指令！\n請切回 Minecraft 視窗直接按 Enter 鍵即可送出給 ${owner}。`);
+                    return;
+                }
+            } catch (e) {}
+        }
+
+        // 若未開啟遊戲模組，自動複製指令到剪貼簿供手動貼上
+        try {
+            await navigator.clipboard.writeText(fullCommand);
+            alert(`📋 未偵測到遊戲模組連線，已自動幫你複製私訊指令：\n\n${fullCommand}\n\n請切回遊戲按 T 鍵貼上並按 Enter 送出！`);
+        } catch (e) {
+            prompt("請複製以下私訊指令貼到遊戲內送出：", fullCommand);
+        }
+    }
+
+    async function removeSharedEquipment(equipId, itemName) {
+        if (equipId.startsWith("sample_")) {
+            alert("這是網頁範例預覽卡片，綁定公會雲端網址後就會自動替換成真實公會裝備！");
+            return;
+        }
+        if (!confirm(`確定這件「${itemName}」已經交易完成或要從公會網頁下架嗎？`)) return;
+
+        const baseUrl = getCleanFirebaseUrl();
+        if (!baseUrl) return;
+
+        try {
+            const resp = await fetch(`${baseUrl}/equipments/${equipId}.json`, { method: "DELETE" });
+            if (!resp.ok) throw new Error("HTTP " + resp.status);
+            await refreshEquipmentList();
+        } catch (err) {
+            alert("下架失敗：" + err.message);
+        }
+    }
+
+    /* =========================================================
+       功能 1：公會自用強化球魚露計算機（1盒27組）
+    ========================================================= */
+    const STORAGE_KEY_CALC_SKILLS = "guild_helper_calc_skills_v2";
+
+    const balls = [
+        { name: "熱點效益", cost: 50000 },
+        { name: "風暴呼喚", cost: 40000 },
+        { name: "飽食充盈", cost: 35000 },
+        { name: "賢者指引", cost: 57500 },
+        { name: "環境干擾", cost: 60000 },
+        { name: "精準切割", cost: 70000 },
+        { name: "螃蟹誘餌", cost: 40000 },
+        { name: "智慧導師", cost: 50000 },
+        { name: "敏銳感知", cost: 75000 },
+        { name: "榮譽獎盃", cost: 60000 },
+        { name: "暴發戶", cost: 75000 },
+        { name: "專業釣客", cost: 120000 }
+    ];
+
+    const baseFishList = [
+        { key: "bronze", name: "青銅星級魚類", basePerFish: 20 },
+        { key: "silver", name: "白銀星級魚類", basePerFish: 60 },
+        { key: "gold", name: "黃金星級魚類", basePerFish: 150 },
+        { key: "diamond", name: "鑽石星級魚類", basePerFish: 200 },
+        { key: "platinum", name: "鉑金星級魚類", basePerFish: 800 }
+    ];
+
+    const mixFishTypes = [
+        { name: "青銅魚（盒 / 27組）", basePerUnit: 20 * 64 * 27, unitName: "盒" },
+        { name: "青銅魚（組 / 64隻）", basePerUnit: 20 * 64, unitName: "組" },
+        { name: "白銀魚（組 / 64隻）", basePerUnit: 60 * 64, unitName: "組" },
+        { name: "黃金魚（組 / 64隻）", basePerUnit: 150 * 64, unitName: "組" },
+        { name: "鑽石魚（組 / 64隻）", basePerUnit: 200 * 64, unitName: "組" },
+        { name: "鉑金魚（隻）", basePerUnit: 800, unitName: "隻" }
+    ];
+
+    let ballCounts = new Array(balls.length).fill(0);
+    let mixCounts = new Array(mixFishTypes.length).fill(0);
+
+    function loadCalcSkills() {
+        const saved = localStorage.getItem(STORAGE_KEY_CALC_SKILLS);
+        if (saved) {
+            try {
+                const p = JSON.parse(saved);
+                if (p.balance !== undefined) document.getElementById("currentBalanceInput").value = p.balance;
+                if (p.discountPct !== undefined) document.getElementById("ballDiscountPct").value = p.discountPct;
+                if (p.precisionPct !== undefined) document.getElementById("precisionSkillPct").value = p.precisionPct;
+                if (p.filletPct !== undefined) document.getElementById("filletSkillPct").value = p.filletPct;
+            } catch (e) {}
+        }
+    }
+
+    function saveCalcSkills() {
+        const data = {
+            balance: parseFloat(document.getElementById("currentBalanceInput").value) || 0,
+            discountPct: parseFloat(document.getElementById("ballDiscountPct").value) || 0,
+            precisionPct: parseFloat(document.getElementById("precisionSkillPct").value) || 0,
+            filletPct: parseFloat(document.getElementById("filletSkillPct").value) || 0
+        };
+        localStorage.setItem(STORAGE_KEY_CALC_SKILLS, JSON.stringify(data));
+    }
+
+    function initCalc() {
+        loadCalcSkills();
+        const listEl = document.getElementById("ballList");
+        balls.forEach((ball, index) => {
+            const card = document.createElement("div");
+            card.className = "ball-card";
+            card.innerHTML = `
+                <div class="ball-info">
+                    <h3>${ball.name}</h3>
+                    <span>基礎：${ball.cost.toLocaleString()} 魚露</span>
+                </div>
+                <div class="counter">
+                    <button onclick="updateBall(${index}, -1)">-</button>
+                    <input type="number" id="ball-${index}" value="0" min="0" onchange="setBall(${index}, this.value)">
+                    <button class="plus" onclick="updateBall(${index}, 1)">+</button>
+                </div>
+            `;
+            listEl.appendChild(card);
+        });
+
+        const mixEl = document.getElementById("mixList");
+        mixFishTypes.forEach((fish, index) => {
+            const card = document.createElement("div");
+            card.className = "mix-card";
+            card.innerHTML = `
+                <div class="mix-info">
+                    <div>${fish.name}</div>
+                    <span id="mix-rate-${index}">基礎 1 ${fish.unitName} = ${fish.basePerUnit.toLocaleString()}</span>
+                </div>
+                <div class="counter">
+                    <button onclick="updateMix(${index}, -1)">-</button>
+                    <input type="number" id="mix-${index}" value="0" min="0" onchange="setMix(${index}, this.value)">
+                    <button class="plus" onclick="updateMix(${index}, 1)">+</button>
+                </div>
+            `;
+            mixEl.appendChild(card);
+        });
+
+        calculate();
+    }
+
+    function updateBall(index, delta) {
+        ballCounts[index] = Math.max(0, ballCounts[index] + delta);
+        document.getElementById("ball-" + index).value = ballCounts[index];
+        calculate();
+    }
+
+    function setBall(index, val) {
+        const num = parseInt(val, 10);
+        ballCounts[index] = isNaN(num) || num < 0 ? 0 : num;
+        document.getElementById("ball-" + index).value = ballCounts[index];
+        calculate();
+    }
+
+    function updateMix(index, delta) {
+        mixCounts[index] = Math.max(0, mixCounts[index] + delta);
+        document.getElementById("mix-" + index).value = mixCounts[index];
+        calculate();
+    }
+
+    function setMix(index, val) {
+        const num = parseInt(val, 10);
+        mixCounts[index] = isNaN(num) || num < 0 ? 0 : num;
+        document.getElementById("mix-" + index).value = mixCounts[index];
+        calculate();
+    }
+
+    function resetMix() {
+        mixCounts.fill(0);
+        mixFishTypes.forEach((_, index) => {
+            document.getElementById("mix-" + index).value = 0;
+        });
+        calculate();
+    }
+
+    function resetAll() {
+        ballCounts.fill(0);
+        balls.forEach((_, index) => {
+            document.getElementById("ball-" + index).value = 0;
+        });
+        calculate();
+    }
+
+    function calculate() {
+        let rawTotal = 0;
+        balls.forEach((ball, index) => {
+            rawTotal += ball.cost * ballCounts[index];
+        });
+
+        const discountPct = Math.min(100, Math.max(0, parseFloat(document.getElementById("ballDiscountPct").value) || 0));
+        const precisionPct = Math.max(0, parseFloat(document.getElementById("precisionSkillPct").value) || 0);
+        const filletPct = Math.max(0, parseFloat(document.getElementById("filletSkillPct").value) || 0);
+        const currentBalance = Math.max(0, Math.floor(parseFloat(document.getElementById("currentBalanceInput").value) || 0));
+
+        const mult = 1 + (precisionPct + filletPct) / 100;
+        const finalTotal = Math.round(rawTotal * (1 - discountPct / 100));
+
+        document.getElementById("rawTotal").innerText = rawTotal.toLocaleString();
+        document.getElementById("finalLabel").innerText = `減免 ${discountPct}% 後實際所需魚露`;
+        document.getElementById("finalTotal").innerText = finalTotal.toLocaleString();
+
+        const remainDiff = currentBalance - finalTotal;
+        const remainCard = document.getElementById("remainCard");
+        const remainLabel = document.getElementById("remainLabel");
+        const remainTotal = document.getElementById("remainTotal");
+
+        remainCard.classList.remove("remain-ok", "remain-short");
+        if (remainDiff >= 0) {
+            remainCard.classList.add("remain-ok");
+            remainLabel.innerText = "製作後剩餘魚露餘額（充足）";
+            remainTotal.innerText = remainDiff.toLocaleString();
+        } else {
+            remainCard.classList.add("remain-short");
+            remainLabel.innerText = "魚露不足！還需要補齊";
+            remainTotal.innerText = Math.abs(remainDiff).toLocaleString();
+        }
+
+        const targetNeed = remainDiff < 0 ? Math.abs(remainDiff) : finalTotal;
+        const needPrefix = remainDiff < 0
+            ? "（針對不足的 " + targetNeed.toLocaleString() + " 魚露缺口）"
+            : "（依總需求 " + finalTotal.toLocaleString() + " 魚露計算）";
+
+        const bronzeBase = 20;
+        const bronzePrecisionBonus = bronzeBase * (precisionPct / 100);
+        const bronzeFilletBonus = bronzeBase * (filletPct / 100);
+        const bronzePerFish = bronzeBase + bronzePrecisionBonus + bronzeFilletBonus;
+        const bronzePerStack = bronzePerFish * 64;
+        const bronzePerBox = bronzePerStack * 27;
+
+        document.getElementById("bronzeTitle").innerText =
+            `【青銅星級魚類】${bronzeBase}(基礎) + ${bronzePrecisionBonus.toFixed(1)}(精準切割) + ${bronzeFilletBonus.toFixed(1)}(熟練片魚) = ${bronzePerFish.toFixed(1)} 魚露/隻｜1組 = ${Math.round(bronzePerStack).toLocaleString()}｜1盒(27組) = ${Math.round(bronzePerBox).toLocaleString()}`;
+
+        if (targetNeed === 0) {
+            document.getElementById("bronzeResult").innerText = "0 盒 + 0 組 + 0 隻（目前無需額外補充）";
+            document.getElementById("bronzeSub").innerText = needPrefix;
+        } else {
+            const totalFishNeeded = Math.ceil(targetNeed / bronzePerFish);
+            const boxes = Math.floor(totalFishNeeded / 1728);
+            const remAfterBox = totalFishNeeded % 1728;
+            const stacks = Math.floor(remAfterBox / 64);
+            const looseFish = remAfterBox % 64;
+            const totalStacks = Math.ceil(totalFishNeeded / 64);
+
+            document.getElementById("bronzeResult").innerText =
+                `${boxes} 盒 + ${stacks} 組 + ${looseFish} 隻（共需 ${totalFishNeeded.toLocaleString()} 隻青銅魚）`;
+            document.getElementById("bronzeSub").innerText =
+                `${needPrefix}｜若全以整組計算：約 ${totalStacks.toLocaleString()} 組`;
+        }
+
+        const tbody = document.getElementById("otherFishTable");
+        tbody.innerHTML = "";
+        baseFishList.forEach(fish => {
+            const pBonus = fish.basePerFish * (precisionPct / 100);
+            const fBonus = fish.basePerFish * (filletPct / 100);
+            const actualPerFish = fish.basePerFish + pBonus + fBonus;
+            const actualPerStack = actualPerFish * 64;
+            const needFishCount = targetNeed > 0 ? Math.ceil(targetNeed / actualPerFish) : 0;
+            const needStacks = Math.floor(needFishCount / 64);
+            const needLoose = needFishCount % 64;
+
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td><strong>${fish.name}</strong></td>
+                <td>${fish.basePerFish} + ${pBonus.toFixed(1)} + ${fBonus.toFixed(1)} = <strong>${actualPerFish.toFixed(1)}</strong> 魚露/隻</td>
+                <td><strong>${Math.round(actualPerStack).toLocaleString()}</strong> 魚露/組</td>
+                <td><strong>${needFishCount.toLocaleString()}</strong> 隻（${needStacks} 組 + ${needLoose} 隻）</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        let stockYield = 0;
+        mixFishTypes.forEach((fish, index) => {
+            const actualUnitVal = fish.basePerUnit * mult;
+            const rateEl = document.getElementById("mix-rate-" + index);
+            if (rateEl) {
+                rateEl.innerText = `加成後 1 ${fish.unitName} ≈ ${Math.round(actualUnitVal).toLocaleString()}`;
+            }
+            stockYield += actualUnitVal * mixCounts[index];
+        });
+
+        stockYield = Math.round(stockYield);
+        const totalAvailable = currentBalance + stockYield;
+        const afterStockDiff = totalAvailable - finalTotal;
+
+        const statusBox = document.getElementById("mixStatusBox");
+        const statusMain = document.getElementById("mixStatusMain");
+        const statusSub = document.getElementById("mixStatusSub");
+        statusBox.className = "mix-status";
+
+        statusMain.innerText = `庫存魚貨可剖出：${stockYield.toLocaleString()} 魚露｜加上現有餘額共 ${totalAvailable.toLocaleString()} 魚露`;
+
+        if (finalTotal === 0) {
+            statusBox.classList.add("exact");
+            statusSub.innerText = "請先在上方點選想要製作的強化球數量。";
+        } else if (afterStockDiff >= 0) {
+            statusBox.classList.add("surplus");
+            statusSub.innerText = `✅ 魚露足夠！全部製作完成後還會剩下 ${afterStockDiff.toLocaleString()} 魚露。`;
+        } else {
+            statusBox.classList.add("shortage");
+            statusSub.innerText = `❌ 加上庫存魚貨後仍不足 ${Math.abs(afterStockDiff).toLocaleString()} 魚露！`;
+        }
+    }
+
+    /* =========================================================
+       功能 2：公會每日 / 每週任務確認表（已修復每週自動打勾，並隱藏關鍵字提示）
+    ========================================================= */
+    const STORAGE_KEY_TASKS = "guild_helper_tasks_v4";
+
+    const defaultTasks = [
+        {
+            id: "d_smith", type: "daily", category: "一般每日任務", npc: "鐵匠‧布蘭",
+            name: "鐵匠每日委託",
+            desc: "繳交[普通]強化石x1、採集並保留煤炭x32、鑽石x5",
+            reward: "金幣 1000、[普通]強化石 x5、[精良]強化石 x1",
+            keywords: ["布蘭", "每日任務", "獎勵已發放"],
+            startsWith: "",
+            isDefault: true
+        },
+        {
+            id: "d_pet", type: "daily", category: "一般每日任務", npc: "寵物訓練師",
+            name: "寵物訓練師每日委託",
+            desc: "摸摸小乖（宅急便）、提交腐肉 / 蜘蛛眼 / 骨頭 x48（每日隨機）",
+            reward: "寵物領養卷碎片 x1",
+            keywords: ["每日任務", "獎勵已發放"],
+            startsWith: "寵物訓練師",
+            isDefault: true
+        },
+        {
+            id: "d_fisher", type: "daily", category: "一般每日任務", npc: "漁夫",
+            name: "漁夫每日委託",
+            desc: "鱈魚 / 鮭魚 / 河豚 / 銅級魚委託（釣魚3次並持有指定魚獲）",
+            reward: "2000 金幣、1000 點釣魚經驗值",
+            keywords: ["每日任務", "獎勵已發放"],
+            startsWith: "漁夫",
+            isDefault: true
+        },
+        {
+            id: "d_farmer", type: "daily", category: "一般每日任務", npc: "農夫",
+            name: "農夫每日委託",
+            desc: "胡蘿蔔 / 小麥 / 甜菜根收成並繳交 x32（每日隨機）",
+            reward: "金幣 4000",
+            keywords: ["每日任務", "獎勵已發放"],
+            startsWith: "農夫",
+            isDefault: true
+        },
+        {
+            id: "d_instructor", type: "daily", category: "一般每日任務", npc: "教官‧艾莎",
+            name: "艾莎每日狩獵委託（依角色等級指派）",
+            desc: "依玩家等級指派對應狩獵區怪物與掉落物（例：低等區為史萊姆區一般怪x80 + 凝膠x128，高等區依等級調整）",
+            reward: "依等級發放對應金幣與升級經驗",
+            keywords: ["艾莎", "每日任務", "獎勵已發放"],
+            startsWith: "",
+            isDefault: true
+        },
+        {
+            id: "d_guild_potion", type: "daily", category: "一般每日任務", npc: "公會補給",
+            name: "領取今日公會藥水補給",
+            desc: "每日免費領取公會補血 / 魔力 / 耐力藥水",
+            reward: "生命藥水 x30、魔力藥水 x30、耐力回復藥水 x30",
+            keywords: ["已領取今日公會藥水補給"],
+            startsWith: "",
+            isDefault: true
+        },
+        {
+            id: "d_stone_broken", type: "daily", category: "一般每日任務", npc: "特價商店",
+            name: "每日特價：破碎的修復石（限購 5 份）",
+            desc: "每日特價限購 5 份（單價 100 金幣，累計買滿 5 份自動勾選）",
+            reward: "破碎的修復石 x5",
+            specialType: "repair_stone",
+            stoneItem: "破碎的修復石",
+            unitPrice: 100,
+            targetCount: 5,
+            isDefault: true
+        },
+        {
+            id: "d_stone_sharp", type: "daily", category: "一般每日任務", npc: "特價商店",
+            name: "每日特價：鋒利的修復石（限購 5 份）",
+            desc: "每日特價限購 5 份（單價 400 金幣，累計買滿 5 份自動勾選）",
+            reward: "鋒利的修復石 x5",
+            specialType: "repair_stone",
+            stoneItem: "鋒利的修復石",
+            unitPrice: 400,
+            targetCount: 5,
+            isDefault: true
+        },
+        {
+            id: "d_stone_hard", type: "daily", category: "一般每日任務", npc: "特價商店",
+            name: "每日特價：堅硬的修復石（限購 5 份）",
+            desc: "每日特價限購 5 份（單價 750 金幣，累計買滿 5 份自動勾選）",
+            reward: "堅硬的修復石 x5",
+            specialType: "repair_stone",
+            stoneItem: "堅硬的修復石",
+            unitPrice: 750,
+            targetCount: 5,
+            isDefault: true
+        },
+        {
+            id: "w_smith", type: "weekly", category: "每週任務", npc: "鐵匠‧布蘭",
+            name: "<礦脈調查>",
+            desc: "採集並保留鑽石、青金石、紅石粉、原礦金，和[普通]強化石 x64（挖礦獲取）",
+            reward: "[精良]強化石x15、[稀有]強化石x10、[極其稀有]強化石x5、強化提升卷軸5%",
+            keywords: ["鐵匠每週任務", "獎勵已發放"],
+            startsWith: "",
+            isDefault: true
+        },
+        {
+            id: "w_pet", type: "weekly", category: "每週任務", npc: "寵物訓練師",
+            name: "<七日陪伴>",
+            desc: "不同日期互動七天（與每日不衝突）",
+            reward: "寵物造型兌換卷",
+            keywords: ["寵物訓練師每週任務", "獎勵已發放"],
+            startsWith: "",
+            isDefault: true
+        },
+        {
+            id: "w_fisher", type: "weekly", category: "每週任務", npc: "漁夫",
+            name: "<漁獲調查>",
+            desc: "釣魚 100 次、鱈魚 x64、鮭魚 x32（魚只看持有量）",
+            reward: "海豚尾巴 x1、魷魚觸手 x1、鉑金誘餌碎片 x1",
+            keywords: ["漁夫每週任務", "獎勵已發放"],
+            startsWith: "",
+            isDefault: true
+        },
+        {
+            id: "w_farmer", type: "weekly", category: "每週任務", npc: "農夫",
+            name: "<豐收>",
+            desc: "採收四種農作物各 128 次並繳交各三組的量、繳交洋蔥或番茄 x64",
+            reward: "金幣 15000",
+            keywords: ["農夫每週任務", "獎勵已發放"],
+            startsWith: "",
+            isDefault: true
+        },
+        {
+            id: "w_instructor", type: "weekly", category: "每週任務", npc: "教官‧艾莎",
+            name: "<艾莎狩獵委託>（依角色等級指派）",
+            desc: "依玩家等級指派對應狩獵區怪物、BOSS 與掉落物（例：低等區為史萊姆區一般怪x1000 + 史萊姆王x1 + 史萊姆王之核x2）",
+            reward: "依等級發放對應金幣與升級經驗",
+            keywords: ["艾莎每週任務", "獎勵已發放"],
+            startsWith: "",
+            isDefault: true
+        }
+    ];
+
+    let taskState = {
+        accounts: [],
+        customTasks: [],
+        hiddenTaskIds: [],
+        progress: {},
+        subCounters: {}
+    };
+
+    function loadTaskState() {
+        const saved = localStorage.getItem(STORAGE_KEY_TASKS)
+            || localStorage.getItem("guild_helper_tasks_v3")
+            || localStorage.getItem("guild_helper_tasks_v2");
+        if (saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                taskState.accounts = Array.isArray(parsed.accounts) ? parsed.accounts : [];
+                taskState.customTasks = Array.isArray(parsed.customTasks) ? parsed.customTasks : [];
+                taskState.hiddenTaskIds = Array.isArray(parsed.hiddenTaskIds) ? parsed.hiddenTaskIds : [];
+                taskState.progress = parsed.progress || {};
+                taskState.subCounters = parsed.subCounters || {};
+            } catch (e) {}
+        }
+        renderTasksPage();
+    }
+
+    function saveTaskState() {
+        localStorage.setItem(STORAGE_KEY_TASKS, JSON.stringify(taskState));
+    }
+
+    function ensureAccountExists(accId) {
+        if (!accId) return;
+        if (!taskState.accounts.includes(accId)) {
+            taskState.accounts.push(accId);
+        }
+        if (!taskState.progress[accId]) taskState.progress[accId] = {};
+        if (!taskState.subCounters[accId]) taskState.subCounters[accId] = {};
+    }
+
+    function addAccount() {
+        const input = document.getElementById("newAccountId");
+        const accId = input.value.trim();
+        if (!accId) { alert("請輸入帳號 ID！"); return; }
+        if (taskState.accounts.includes(accId)) { alert("此帳號 ID 已經存在囉！"); return; }
+        ensureAccountExists(accId);
+        input.value = "";
+        saveTaskState();
+        renderTasksPage();
+    }
+
+    function removeAccount(accId) {
+        if (!confirm(`確定要刪除帳號「${accId}」及其任務紀錄嗎？`)) return;
+        taskState.accounts = taskState.accounts.filter(id => id !== accId);
+        delete taskState.progress[accId];
+        delete taskState.subCounters[accId];
+        saveTaskState();
+        renderTasksPage();
+    }
+
+    function openDailyAddPanel(presetCategory) {
+        document.getElementById("editDailyTaskId").value = "";
+        document.getElementById("dailyPanelTitle").innerText = "🎉 新增活動每日副本 / 活動每日任務（永久保存，明年可直接復原或修改）";
+        document.getElementById("btnSaveDailyTask").innerText = "💾 儲存並加入每日清單";
+        document.getElementById("dailyCategorySelect").value = presetCategory || "活動每日副本";
+        document.getElementById("dailyTaskNpc").value = "";
+        document.getElementById("dailyTaskName").value = "";
+        document.getElementById("dailyTaskReward").value = "";
+        document.getElementById("dailyTaskDesc").value = "";
+        document.getElementById("dailyTaskKeywords").value = "";
+        document.getElementById("dailyAddPanel").classList.add("open");
+        document.getElementById("dailyTaskName").focus();
+    }
+
+    function closeDailyAddPanel() {
+        document.getElementById("dailyAddPanel").classList.remove("open");
+        document.getElementById("editDailyTaskId").value = "";
+    }
+
+    function saveDailyTaskForm() {
+        const editId = document.getElementById("editDailyTaskId").value.trim();
+        const category = document.getElementById("dailyCategorySelect").value;
+        const npc = document.getElementById("dailyTaskNpc").value.trim() || (category.includes("活動") ? "活動" : "自訂");
+        const name = document.getElementById("dailyTaskName").value.trim();
+        const reward = document.getElementById("dailyTaskReward").value.trim() || "無填寫獎勵";
+        const desc = document.getElementById("dailyTaskDesc").value.trim() || "";
+        const kwRaw = document.getElementById("dailyTaskKeywords").value.trim();
+
+        if (!name) { alert("請輸入活動副本或任務名稱！"); return; }
+
+        const keywords = kwRaw
+            ? kwRaw.split(/[,，]/).map(s => s.trim()).filter(s => s.length > 0)
+            : [];
+
+        if (editId) {
+            const idx = taskState.customTasks.findIndex(t => t.id === editId);
+            if (idx !== -1) {
+                taskState.customTasks[idx] = {
+                    ...taskState.customTasks[idx],
+                    category, npc, name, desc, reward, keywords
+                };
+            }
+        } else {
+            taskState.customTasks.push({
+                id: "custom_" + Date.now(),
+                type: "daily",
+                category: category,
+                npc: npc,
+                name: name,
+                desc: desc,
+                reward: reward,
+                keywords: keywords,
+                startsWith: "",
+                isDefault: false
+            });
+        }
+
+        closeDailyAddPanel();
+        saveTaskState();
+        renderTasksPage();
+    }
+
+    function openWeeklyAddPanel() {
+        document.getElementById("editWeeklyTaskId").value = "";
+        document.getElementById("weeklyPanelTitle").innerText = "➕ 新增每週任務";
+        document.getElementById("btnSaveWeeklyTask").innerText = "💾 儲存並加入每週清單";
+        document.getElementById("weeklyTaskNpc").value = "";
+        document.getElementById("weeklyTaskName").value = "";
+        document.getElementById("weeklyTaskReward").value = "";
+        document.getElementById("weeklyTaskDesc").value = "";
+        document.getElementById("weeklyTaskKeywords").value = "";
+        document.getElementById("weeklyAddPanel").classList.add("open");
+        document.getElementById("weeklyTaskName").focus();
+    }
+
+    function closeWeeklyAddPanel() {
+        document.getElementById("weeklyAddPanel").classList.remove("open");
+        document.getElementById("editWeeklyTaskId").value = "";
+    }
+
+    function saveWeeklyTaskForm() {
+        const editId = document.getElementById("editWeeklyTaskId").value.trim();
+        const npc = document.getElementById("weeklyTaskNpc").value.trim() || "自訂";
+        const name = document.getElementById("weeklyTaskName").value.trim();
+        const reward = document.getElementById("weeklyTaskReward").value.trim() || "無填寫獎勵";
+        const desc = document.getElementById("weeklyTaskDesc").value.trim() || "";
+        const kwRaw = document.getElementById("weeklyTaskKeywords").value.trim();
+
+        if (!name) { alert("請輸入每週任務名稱！"); return; }
+
+        const keywords = kwRaw
+            ? kwRaw.split(/[,，]/).map(s => s.trim()).filter(s => s.length > 0)
+            : [];
+
+        if (editId) {
+            const idx = taskState.customTasks.findIndex(t => t.id === editId);
+            if (idx !== -1) {
+                taskState.customTasks[idx] = {
+                    ...taskState.customTasks[idx],
+                    npc, name, desc, reward, keywords
+                };
+            }
+        } else {
+            taskState.customTasks.push({
+                id: "custom_" + Date.now(),
+                type: "weekly",
+                category: "每週任務",
+                npc: npc,
+                name: name,
+                desc: desc,
+                reward: reward,
+                keywords: keywords,
+                startsWith: "",
+                isDefault: false
+            });
+        }
+
+        closeWeeklyAddPanel();
+        saveTaskState();
+        renderTasksPage();
+    }
+
+    function editCustomTask(taskId) {
+        const task = taskState.customTasks.find(t => t.id === taskId);
+        if (!task) return;
+
+        if (task.type === "daily") {
+            document.getElementById("editDailyTaskId").value = task.id;
+            document.getElementById("dailyPanelTitle").innerText = "✏️ 修改活動 / 自訂每日項目";
+            document.getElementById("btnSaveDailyTask").innerText = "💾 儲存修改";
+            document.getElementById("dailyCategorySelect").value = task.category || "活動每日任務";
+            document.getElementById("dailyTaskNpc").value = task.npc || "";
+            document.getElementById("dailyTaskName").value = task.name || "";
+            document.getElementById("dailyTaskReward").value = task.reward === "無填寫獎勵" ? "" : (task.reward || "");
+            document.getElementById("dailyTaskDesc").value = task.desc || "";
+            document.getElementById("dailyTaskKeywords").value = (task.keywords || []).join(", ");
+            document.getElementById("dailyAddPanel").classList.add("open");
+            document.getElementById("dailyTaskName").focus();
+        } else {
+            document.getElementById("editWeeklyTaskId").value = task.id;
+            document.getElementById("weeklyPanelTitle").innerText = "✏️ 修改自訂每週任務";
+            document.getElementById("btnSaveWeeklyTask").innerText = "💾 儲存修改";
+            document.getElementById("weeklyTaskNpc").value = task.npc || "";
+            document.getElementById("weeklyTaskName").value = task.name || "";
+            document.getElementById("weeklyTaskReward").value = task.reward === "無填寫獎勵" ? "" : (task.reward || "");
+            document.getElementById("weeklyTaskDesc").value = task.desc || "";
+            document.getElementById("weeklyTaskKeywords").value = (task.keywords || []).join(", ");
+            document.getElementById("weeklyAddPanel").classList.add("open");
+            document.getElementById("weeklyTaskName").focus();
+        }
+    }
+
+    function deleteCustomTask(taskId) {
+        if (!confirm("確定要永久刪除此任務嗎？（如果只是活動暫時結束，建議按「🙈 隱藏」即可保留設定明年再用喔！）")) return;
+        taskState.customTasks = taskState.customTasks.filter(t => t.id !== taskId);
+        taskState.hiddenTaskIds = taskState.hiddenTaskIds.filter(id => id !== taskId);
+        Object.keys(taskState.progress).forEach(acc => delete taskState.progress[acc][taskId]);
+        saveTaskState();
+        renderTasksPage();
+    }
+
+    function toggleHideTask(taskId) {
+        if (taskState.hiddenTaskIds.includes(taskId)) {
+            taskState.hiddenTaskIds = taskState.hiddenTaskIds.filter(id => id !== taskId);
+        } else {
+            taskState.hiddenTaskIds.push(taskId);
+        }
+        saveTaskState();
+        renderTasksPage();
+    }
+
+    function toggleTaskCheck(accId, taskId, checked) {
+        ensureAccountExists(accId);
+        taskState.progress[accId][taskId] = checked;
+        if (!checked && taskState.subCounters[accId]) {
+            delete taskState.subCounters[accId][taskId];
+        }
+        saveTaskState();
+        renderTasksPage();
+    }
+
+    function resetProgress(type) {
+        const label = type === "daily" ? "每日" : "每週";
+        if (!confirm(`確定要清空所有帳號的「${label}任務」勾選狀態嗎？`)) return;
+
+        const allTasks = [...defaultTasks, ...taskState.customTasks].filter(t => t.type === type);
+        taskState.accounts.forEach(acc => {
+            if (taskState.progress[acc]) {
+                allTasks.forEach(t => {
+                    delete taskState.progress[acc][t.id];
+                    if (taskState.subCounters[acc]) delete taskState.subCounters[acc][t.id];
+                });
+            }
+        });
+        saveTaskState();
+        renderTasksPage();
+    }
+
+    function exportGuildConfig() {
+        const payload = {
+            v: 4,
+            customTasks: taskState.customTasks
+        };
+        const code = btoa(encodeURIComponent(JSON.stringify(payload)));
+        navigator.clipboard.writeText(code).then(() => {
+            alert("✅ 已複製「公會任務設定碼」到剪貼簿！\n請直接貼到 Discord / LINE 群組，公會成員點「匯入」即可同步所有活動與自訂任務。");
+        }).catch(() => {
+            prompt("請手動複製以下公會任務設定碼：", code);
+        });
+    }
+
+    function importGuildConfig() {
+        const code = prompt("請貼上會長或幹部分享的「公會任務設定碼」：");
+        if (!code) return;
+        try {
+            const decoded = JSON.parse(decodeURIComponent(atob(code.trim())));
+            if (Array.isArray(decoded.customTasks)) {
+                taskState.customTasks = decoded.customTasks;
+                saveTaskState();
+                renderTasksPage();
+                alert(`✅ 成功匯入 ${decoded.customTasks.length} 項公會活動與自訂任務！`);
+            } else {
+                alert("❌ 設定碼格式不正確。");
+            }
+        } catch (e) {
+            alert("❌ 設定碼解析失敗，請確認是否有完整複製！");
+        }
+    }
+
+    function renderTasksPage() {
+        const tagsContainer = document.getElementById("accountListTags");
+        if (taskState.accounts.length === 0) {
+            tagsContainer.innerHTML = `<span style="color:var(--muted); font-size:0.9rem;">尚未新增任何帳號，請在上方輸入 ID 新增（或開啟遊戲自動抓取）。</span>`;
+        } else {
+            tagsContainer.innerHTML = taskState.accounts.map(acc => `
+                <div class="account-tag">
+                    <span>🆔 ${escapeHtml(acc)}</span>
+                    <button title="刪除此帳號" onclick="removeAccount('${escapeAttr(acc)}')">×</button>
+                </div>
+            `).join("");
+        }
+
+        const showHidden = document.getElementById("showHiddenTasks").checked;
+        const customDaily = taskState.customTasks.filter(t => t.type === "daily");
+        const defaultDaily = defaultTasks.filter(t => t.type === "daily");
+        const dailyTasks = [...customDaily, ...defaultDaily].filter(t => showHidden || !taskState.hiddenTaskIds.includes(t.id));
+
+        const customWeekly = taskState.customTasks.filter(t => t.type === "weekly");
+        const defaultWeekly = defaultTasks.filter(t => t.type === "weekly");
+        const weeklyTasks = [...customWeekly, ...defaultWeekly].filter(t => showHidden || !taskState.hiddenTaskIds.includes(t.id));
+
+        document.getElementById("dailyTaskTableArea").innerHTML = buildTaskTableHtml(dailyTasks);
+        document.getElementById("weeklyTaskTableArea").innerHTML = buildTaskTableHtml(weeklyTasks);
+    }
+
+    function buildTaskTableHtml(tasks) {
+        if (taskState.accounts.length === 0) {
+            return `<div class="empty-account-hint">👆 請先在上方輸入至少一個帳號 ID（或開啟遊戲自動同步），即可開始追蹤任務！</div>`;
+        }
+
+        let headerCols = `<th>任務內容 / 獎勵</th>`;
+        taskState.accounts.forEach(acc => {
+            headerCols += `<th>🆔 ${escapeHtml(acc)}</th>`;
+        });
+
+        let rowsHtml = tasks.map(task => {
+            const isHidden = taskState.hiddenTaskIds.includes(task.id);
+            const hideBtnText = isHidden ? "👁️ 恢復顯示" : "🙈 隱藏";
+            const hideBtn = `<button class="btn-mini-action" onclick="toggleHideTask('${task.id}')">${hideBtnText}</button>`;
+            const editBtn = task.isDefault ? "" : `<button class="btn-edit-task" onclick="editCustomTask('${task.id}')">✏️ 修改</button>`;
+            const delBtn = task.isDefault ? "" : `<button class="btn-del-task" onclick="deleteCustomTask('${task.id}')">永久刪除</button>`;
+
+            const isEvent = task.category && task.category.includes("活動");
+            const eventTag = isEvent ? `<span class="task-event-badge">🎉 ${escapeHtml(task.category)}</span>` : "";
+
+            let checkCells = taskState.accounts.map(acc => {
+                const isChecked = !!(taskState.progress[acc] && taskState.progress[acc][task.id]);
+                const subCount = (taskState.subCounters[acc] && taskState.subCounters[acc][task.id]) || 0;
+                const subTag = (task.specialType === "repair_stone" && !isChecked && subCount > 0)
+                    ? `<span class="sub-progress-tag">${subCount}/${task.targetCount}</span>`
+                    : "";
+
+                return `
+                    <td>
+                        <input type="checkbox" class="task-checkbox"
+                            ${isChecked ? "checked" : ""}
+                            onchange="toggleTaskCheck('${escapeAttr(acc)}', '${task.id}', this.checked)">
+                        ${subTag}
+                    </td>
+                `;
+            }).join("");
+
+            return `
+                <tr style="${isHidden ? 'opacity:0.55; background:#f8fafc;' : (isEvent ? 'background:#faf5ff;' : '')}">
+                    <td>
+                        <div class="task-name">
+                            ${eventTag}
+                            <span class="task-npc-badge">${escapeHtml(task.npc || "任務")}</span>
+                            ${escapeHtml(task.name)} ${editBtn} ${hideBtn} ${delBtn}
+                        </div>
+                        ${task.desc ? `<div class="task-desc">${escapeHtml(task.desc)}</div>` : ""}
+                        <div class="task-reward">🎁 ${escapeHtml(task.reward)}</div>
+                    </td>
+                    ${checkCells}
+                </tr>
+            `;
+        }).join("");
+
+        return `
+            <table class="task-table">
+                <thead><tr>${headerCols}</tr></thead>
+                <tbody>${rowsHtml}</tbody>
+            </table>
+        `;
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function escapeAttr(str) {
+        return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+    }
+
+    /* =========================================================
+       Mod 多開自動同步引擎（同時掃描 127.0.0.1:25580 ~ 25584）
+    ========================================================= */
+    const MOD_PORTS = [25580, 25581, 25582, 25583, 25584];
+    let modLogs = [];
+    let accountBalances = {};
+    let selectedBalanceAccount = null;
+
+    function appendModLog(text) {
+        const now = new Date();
+        const ts = `${padZero(now.getHours())}:${padZero(now.getMinutes())}:${padZero(now.getSeconds())}`;
+        modLogs.unshift(`[${ts}] ${text}`);
+        if (modLogs.length > 20) modLogs.pop();
+        const box = document.getElementById("modLogBox");
+        if (box) box.innerText = modLogs.join("\n");
+    }
+
+    function clearModLogs() {
+        modLogs = [];
+        document.getElementById("modLogBox").innerText = "紀錄已清空。";
+    }
+
+    function selectAccountBalance(accName) {
+        selectedBalanceAccount = accName;
+        if (typeof accountBalances[accName] === "number" && accountBalances[accName] >= 0) {
+            document.getElementById("currentBalanceInput").value = accountBalances[accName];
+            saveCalcSkills();
+            calculate();
+        }
+        renderMultiBalanceButtons();
+    }
+
+    function renderMultiBalanceButtons() {
+        const bar = document.getElementById("multiAccountBalanceBar");
+        if (!bar) return;
+        const entries = Object.entries(accountBalances).filter(([_, bal]) => typeof bal === "number" && bal >= 0);
+        if (entries.length === 0) {
+            bar.innerHTML = "";
+            return;
+        }
+        bar.innerHTML = entries.map(([acc, bal]) => {
+            const isSel = selectedBalanceAccount === acc;
+            const bg = isSel ? "#2563eb" : "#e2e8f0";
+            const color = isSel ? "#ffffff" : "#1e293b";
+            return `<button type="button" onclick="selectAccountBalance('${escapeAttr(acc)}')" style="border:none; border-radius:4px; padding:2px 7px; font-size:0.76rem; font-weight:bold; cursor:pointer; background:${bg}; color:${color};">💧 ${escapeHtml(acc)}: ${bal.toLocaleString()}</button>`;
+        }).join("");
+    }
+
+    async function pollSinglePort(port) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 900);
+        try {
+            const resp = await fetch(`http://127.0.0.1:${port}/poll`, { cache: "no-store", signal: controller.signal });
+            clearTimeout(timer);
+            if (!resp.ok) return null;
+            const data = await resp.json();
+            return { port, data };
+        } catch (e) {
+            clearTimeout(timer);
+            return null;
+        }
+    }
+
+    async function pollModData() {
+        const dot = document.getElementById("modStatusDot");
+        const statusText = document.getElementById("modStatusText");
+
+        const results = await Promise.all(MOD_PORTS.map(p => pollSinglePort(p)));
+        const activeClients = results.filter(r => r !== null && r.data);
+        activeModPorts = activeClients.map(c => c.port);
+
+        if (activeClients.length === 0) {
+            dot.className = "dot offline";
+            statusText.innerText = "Minecraft 1.21.11 公會同步模組：未偵測到連線（可純手動使用，或開啟遊戲自動同步）";
+            return;
+        }
+
+        dot.className = "dot online";
+        const clientLabels = [];
+        let taskUpdated = false;
+        let balanceUpdated = false;
+
+        activeClients.forEach(({ port, data }) => {
+            const playerName = data.player || `視窗(${port})`;
+            clientLabels.push(`${playerName} [${port}]`);
+
+            if (data.player && !taskState.accounts.includes(data.player)) {
+                ensureAccountExists(data.player);
+                taskUpdated = true;
+                appendModLog(`偵測到連線帳號「${data.player}」(Port ${port})，已自動加入任務表！`);
+            }
+
+            if (data.player && typeof data.fishDewBalance === "number" && data.fishDewBalance >= 0) {
+                if (accountBalances[data.player] !== data.fishDewBalance) {
+                    accountBalances[data.player] = data.fishDewBalance;
+                    balanceUpdated = true;
+                    appendModLog(`💧 [${data.player}] 自動同步魚露餘額：${data.fishDewBalance.toLocaleString()} 點`);
+
+                    if (!selectedBalanceAccount || selectedBalanceAccount === data.player) {
+                        selectedBalanceAccount = data.player;
+                        document.getElementById("currentBalanceInput").value = data.fishDewBalance;
+                        saveCalcSkills();
+                        calculate();
+                    }
+                }
+            }
+
+            if (Array.isArray(data.events) && data.events.length > 0) {
+                data.events.forEach(ev => {
+                    processIncomingSystemMessage(ev.player || playerName, ev.message || "");
+                });
+            }
+
+            if (data.equipUpdated) {
+                refreshEquipmentList();
+            }
+        });
+
+        statusText.innerText = `🟢 公會模組已連線（共 ${activeClients.length} 開）：${clientLabels.join(" ｜ ")}`;
+        syncFirebaseUrlToLocalMods();
+
+        if (taskUpdated) {
+            saveTaskState();
+            renderTasksPage();
+        }
+        if (balanceUpdated) {
+            renderMultiBalanceButtons();
+        }
+    }
+
+    function processIncomingSystemMessage(player, rawMsg) {
+        const msg = rawMsg.trim();
+        if (!msg) return;
+        ensureAccountExists(player);
+
+        const allTasks = [...defaultTasks, ...taskState.customTasks];
+        let matchedAny = false;
+
+        allTasks.forEach(task => {
+            if (task.specialType === "repair_stone") {
+                if (msg.includes("交易成功") && msg.includes(task.stoneItem)) {
+                    const qtyMatch = msg.match(/[\(（]\s*(\d+)\s*份\s*[\)）]/);
+                    const goldMatch = msg.match(/支付\s*(\d+)\s*金幣/);
+                    if (qtyMatch && goldMatch) {
+                        const qty = parseInt(qtyMatch[1], 10);
+                        const gold = parseInt(goldMatch[1], 10);
+                        if (qty > 0 && gold === qty * task.unitPrice) {
+                            const prev = taskState.subCounters[player][task.id] || 0;
+                            const nextVal = Math.min(task.targetCount, prev + qty);
+                            taskState.subCounters[player][task.id] = nextVal;
+                            if (nextVal >= task.targetCount) {
+                                taskState.progress[player][task.id] = true;
+                                appendModLog(`✅ [${player}] 已買滿 ${task.targetCount} 份「${task.stoneItem}」，自動打勾！`);
+                            } else {
+                                appendModLog(`🛒 [${player}] 購買 ${qty} 份「${task.stoneItem}」（目前累計 ${nextVal}/${task.targetCount}）`);
+                            }
+                            matchedAny = true;
+                        }
+                    }
+                }
+                return;
+            }
+
+            if (task.keywords && task.keywords.length > 0) {
+                if (task.startsWith && !msg.startsWith(task.startsWith)) {
+                    return;
+                }
+                const allMatch = task.keywords.every(kw => msg.includes(kw));
+                if (allMatch) {
+                    taskState.progress[player][task.id] = true;
+                    appendModLog(`✅ [${player}] 完成任務「${task.name}」，已自動打勾！`);
+                    matchedAny = true;
+                }
+            }
+        });
+
+        if (matchedAny) {
+            saveTaskState();
+            renderTasksPage();
+        }
+    }
+
+    /* =========================================================
+       功能 3：釣魚比賽 / BOSS 刷新 / 簽到提醒（IndexedDB + 3選1模式）
+    ========================================================= */
+    const STORAGE_KEY_REMINDERS = "game_helper_reminders_v4";
+    const IDB_NAME = "GameHelperAudioDB";
+    const IDB_STORE = "customAudioBlobs";
+    const FISHING_HOURS = [1, 11, 13, 15, 17, 19, 21, 23];
+    const BOSS_HOURS = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
+
+    const builtInSounds = [
+        { id: "beep_high", name: "內建：清脆提示音" },
+        { id: "chime_double", name: "內建：雙音叮咚" },
+        { id: "alarm_urgent", name: "內建：急促警報音" },
+        { id: "bell_soft", name: "內建：柔和鈴聲" },
+        { id: "fanfare_win", name: "內建：勝利三連音" }
+    ];
+
+    let reminderConfig = {
+        masterEnabled: false,
+        customSoundMetas: [],
+        cards: {
+            fishing: { enabled: true, leadMinutes: 5, soundId: "chime_double", playMode: "once", durationSec: 10 },
+            boss: { enabled: true, leadMinutes: 2, soundId: "alarm_urgent", playMode: "duration", durationSec: 15 },
+            checkin: { enabled: true, leadMinutes: 1, soundId: "bell_soft", playMode: "once", durationSec: 5 }
+        }
+    };
+
+    let audioBlobUrlCache = {};
+    let triggeredKeys = new Set();
+    let activePlayback = { isPlaying: false, audioEl: null, loopTimer: null, stopTimeout: null };
+
+    function openAudioDB() {
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE, { keyPath: "id" });
+            };
+            req.onsuccess = (e) => resolve(e.target.result);
+            req.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    async function saveAudioBlobToIDB(id, name, blob) {
+        const db = await openAudioDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, "readwrite");
+            tx.objectStore(IDB_STORE).put({ id, name, blob });
+            tx.oncomplete = () => resolve();
+            tx.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    async function getAllAudioBlobsFromIDB() {
+        const db = await openAudioDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, "readonly");
+            const req = tx.objectStore(IDB_STORE).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    async function deleteAudioBlobFromIDB(id) {
+        const db = await openAudioDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, "readwrite");
+            tx.objectStore(IDB_STORE).delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    async function loadReminderSettings() {
+        const saved = localStorage.getItem(STORAGE_KEY_REMINDERS);
+        if (saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                reminderConfig.masterEnabled = !!parsed.masterEnabled;
+                reminderConfig.customSoundMetas = Array.isArray(parsed.customSoundMetas) ? parsed.customSoundMetas : [];
+                if (parsed.cards) {
+                    ["fishing", "boss", "checkin"].forEach(key => {
+                        if (parsed.cards[key]) {
+                            reminderConfig.cards[key] = {
+                                enabled: parsed.cards[key].enabled !== undefined ? parsed.cards[key].enabled : true,
+                                leadMinutes: parsed.cards[key].leadMinutes !== undefined ? parsed.cards[key].leadMinutes : 3,
+                                soundId: parsed.cards[key].soundId || "beep_high",
+                                playMode: parsed.cards[key].playMode || "once",
+                                durationSec: parsed.cards[key].durationSec || 10
+                            };
+                        }
+                    });
+                }
+            } catch (e) {}
+        }
+
+        try {
+            const records = await getAllAudioBlobsFromIDB();
+            records.forEach(rec => {
+                if (rec.blob) audioBlobUrlCache[rec.id] = URL.createObjectURL(rec.blob);
+            });
+            if (records.length > 0 && reminderConfig.customSoundMetas.length === 0) {
+                reminderConfig.customSoundMetas = records.map(r => ({
+                    id: r.id, name: r.name, sizeMB: (r.blob.size / (1024 * 1024)).toFixed(1)
+                }));
+            }
+        } catch (e) {}
+
+        renderReminderUI();
+    }
+
+    function saveReminderSettings() {
+        reminderConfig.masterEnabled = document.getElementById("notifyMasterToggle").checked;
+        ["fishing", "boss", "checkin"].forEach(key => {
+            const enEl = document.getElementById(`enable-${key}`);
+            const minEl = document.getElementById(`min-${key}`);
+            const sndEl = document.getElementById(`sound-${key}`);
+            const durEl = document.getElementById(`dur-${key}`);
+            const modeRadio = document.querySelector(`input[name="mode-${key}"]:checked`);
+
+            let mins = Math.min(59, Math.max(0, parseInt(minEl.value, 10) || 0));
+            minEl.value = mins;
+            let durs = Math.min(600, Math.max(1, parseInt(durEl.value, 10) || 1));
+            durEl.value = durs;
+
+            reminderConfig.cards[key] = {
+                enabled: enEl.checked,
+                leadMinutes: mins,
+                soundId: sndEl.value,
+                playMode: modeRadio ? modeRadio.value : "once",
+                durationSec: durs
+            };
+        });
+        localStorage.setItem(STORAGE_KEY_REMINDERS, JSON.stringify(reminderConfig));
+    }
+
+    function renderReminderUI() {
+        document.getElementById("notifyMasterToggle").checked = reminderConfig.masterEnabled;
+        const listEl = document.getElementById("customSoundList");
+        if (reminderConfig.customSoundMetas.length === 0) {
+            listEl.innerHTML = `<span style="font-size:0.85rem; color:var(--muted);">尚未上傳任何自訂音效。</span>`;
+        } else {
+            listEl.innerHTML = reminderConfig.customSoundMetas.map(s => `
+                <div class="sound-chip">
+                    <span>🎵 ${escapeHtml(s.name)} <small style="opacity:0.75;">(${s.sizeMB} MB)</small></span>
+                    <button title="試聽一聲" onclick="playSoundWithMode('${s.id}', 'once', 0)">▶</button>
+                    <button title="刪除" style="color:#ef4444; font-weight:bold;" onclick="deleteCustomSound('${s.id}')">×</button>
+                </div>
+            `).join("");
+        }
+
+        const allOptions = [
+            ...builtInSounds,
+            ...reminderConfig.customSoundMetas.map(s => ({ id: s.id, name: "自訂：" + s.name }))
+        ];
+
+        ["fishing", "boss", "checkin"].forEach(key => {
+            const cfg = reminderConfig.cards[key];
+            document.getElementById(`enable-${key}`).checked = cfg.enabled;
+            document.getElementById(`min-${key}`).value = cfg.leadMinutes;
+            document.getElementById(`dur-${key}`).value = cfg.durationSec || 10;
+
+            const targetRadio = document.querySelector(`input[name="mode-${key}"][value="${cfg.playMode || 'once'}"]`);
+            if (targetRadio) targetRadio.checked = true;
+
+            const selectEl = document.getElementById(`sound-${key}`);
+            selectEl.innerHTML = allOptions.map(opt => `<option value="${opt.id}">${escapeHtml(opt.name)}</option>`).join("");
+            selectEl.value = allOptions.some(o => o.id === cfg.soundId) ? cfg.soundId : "beep_high";
+        });
+    }
+
+    async function uploadCustomAudio() {
+        const fileInput = document.getElementById("customAudioFile");
+        const uploadBtn = document.getElementById("btnUploadAudio");
+        const file = fileInput.files[0];
+        if (!file) { alert("請先選擇一個音效檔案！"); return; }
+
+        const soundId = "custom_snd_" + Date.now();
+        const cleanName = file.name.replace(/\.[^/.]+$/, "");
+        const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+
+        try {
+            uploadBtn.disabled = true;
+            uploadBtn.innerText = "⏳ 儲存中...";
+            await saveAudioBlobToIDB(soundId, cleanName, file);
+            audioBlobUrlCache[soundId] = URL.createObjectURL(file);
+            reminderConfig.customSoundMetas.push({ id: soundId, name: cleanName, sizeMB });
+            fileInput.value = "";
+            saveReminderSettings();
+            renderReminderUI();
+            playSoundWithMode(soundId, "once", 0);
+        } catch (err) {
+            alert("儲存失敗：" + err.message);
+        } finally {
+            uploadBtn.disabled = false;
+            uploadBtn.innerText = "＋ 上傳並加入音效選單";
+        }
+    }
+
+    async function deleteCustomSound(soundId) {
+        if (!confirm("確定要刪除此自訂音效嗎？")) return;
+        stopCurrentAudio();
+        await deleteAudioBlobFromIDB(soundId);
+        if (audioBlobUrlCache[soundId]) {
+            URL.revokeObjectURL(audioBlobUrlCache[soundId]);
+            delete audioBlobUrlCache[soundId];
+        }
+        reminderConfig.customSoundMetas = reminderConfig.customSoundMetas.filter(s => s.id !== soundId);
+        saveReminderSettings();
+        renderReminderUI();
+    }
+
+    function toggleMasterNotifications(checkbox) {
+        if (checkbox.checked) {
+            if ("Notification" in window && Notification.permission !== "granted") {
+                Notification.requestPermission().then(() => { saveReminderSettings(); playSoundWithMode("beep_high", "once", 0); });
+            } else {
+                saveReminderSettings();
+                playSoundWithMode("beep_high", "once", 0);
+            }
+        } else {
+            saveReminderSettings();
+            stopCurrentAudio();
+        }
+    }
+
+    function testCardSound(cardKey) {
+        saveReminderSettings();
+        const cfg = reminderConfig.cards[cardKey];
+        playSoundWithMode(cfg.soundId, cfg.playMode, cfg.durationSec);
+    }
+
+    function updateStopButtonVisual(isPlaying) {
+        const btn = document.getElementById("btnGlobalStop");
+        if (!btn) return;
+        if (isPlaying) {
+            btn.classList.add("playing");
+            btn.innerText = "⏹ 停止播放音效（響鈴中...）";
+        } else {
+            btn.classList.remove("playing");
+            btn.innerText = "⏹ 停止播放音效";
+        }
+    }
+
+    function stopCurrentAudio() {
+        activePlayback.isPlaying = false;
+        if (activePlayback.audioEl) { activePlayback.audioEl.pause(); activePlayback.audioEl.currentTime = 0; activePlayback.audioEl = null; }
+        if (activePlayback.loopTimer) { clearInterval(activePlayback.loopTimer); activePlayback.loopTimer = null; }
+        if (activePlayback.stopTimeout) { clearTimeout(activePlayback.stopTimeout); activePlayback.stopTimeout = null; }
+        updateStopButtonVisual(false);
+    }
+
+    let sharedAudioCtx = null;
+    function getUnlockedAudioContext() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!sharedAudioCtx) {
+            sharedAudioCtx = new AudioCtx();
+        }
+        if (sharedAudioCtx.state === "suspended") {
+            sharedAudioCtx.resume().catch(() => {});
+        }
+        return sharedAudioCtx;
+    }
+
+    function playBuiltInOnce(soundId) {
+        try {
+            const ctx = getUnlockedAudioContext();
+            if (!ctx) return 500;
+            const now = ctx.currentTime;
+            if (soundId === "chime_double") { playTone(ctx, 659.25, now, 0.15, "sine"); playTone(ctx, 880.00, now + 0.16, 0.25, "sine"); return 600; }
+            if (soundId === "alarm_urgent") { playTone(ctx, 987.77, now, 0.1, "square"); playTone(ctx, 987.77, now + 0.14, 0.1, "square"); playTone(ctx, 987.77, now + 0.28, 0.15, "square"); return 650; }
+            if (soundId === "bell_soft") { playTone(ctx, 523.25, now, 0.4, "triangle"); playTone(ctx, 1046.5, now + 0.05, 0.35, "sine"); return 650; }
+            if (soundId === "fanfare_win") { playTone(ctx, 523.25, now, 0.12, "triangle"); playTone(ctx, 659.25, now + 0.13, 0.12, "triangle"); playTone(ctx, 783.99, now + 0.26, 0.12, "triangle"); playTone(ctx, 1046.5, now + 0.39, 0.3, "triangle"); return 850; }
+            playTone(ctx, 880, now, 0.25, "sine"); return 450;
+        } catch (e) { return 500; }
+    }
+
+    function playTone(ctx, freq, startTime, duration, type) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, startTime);
+        gain.gain.setValueAtTime(0.15, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration);
+    }
+
+    function playSoundWithMode(soundId, mode, durationSec) {
+        stopCurrentAudio();
+        activePlayback.isPlaying = true;
+        updateStopButtonVisual(true);
+
+        if (audioBlobUrlCache[soundId]) {
+            const audio = new Audio(audioBlobUrlCache[soundId]);
+            activePlayback.audioEl = audio;
+            if (mode === "once") {
+                audio.loop = false;
+                audio.onended = () => stopCurrentAudio();
+                audio.play().catch(() => stopCurrentAudio());
+            } else if (mode === "duration") {
+                audio.loop = true;
+                audio.play().catch(() => stopCurrentAudio());
+                activePlayback.stopTimeout = setTimeout(() => stopCurrentAudio(), (durationSec || 5) * 1000);
+            } else {
+                audio.loop = true;
+                audio.play().catch(() => stopCurrentAudio());
+            }
+        } else {
+            const singleMs = playBuiltInOnce(soundId);
+            if (mode === "once") {
+                activePlayback.stopTimeout = setTimeout(() => stopCurrentAudio(), singleMs);
+            } else if (mode === "duration") {
+                activePlayback.loopTimer = setInterval(() => { if (activePlayback.isPlaying) playBuiltInOnce(soundId); }, singleMs + 250);
+                activePlayback.stopTimeout = setTimeout(() => stopCurrentAudio(), (durationSec || 5) * 1000);
+            } else {
+                activePlayback.loopTimer = setInterval(() => { if (activePlayback.isPlaying) playBuiltInOnce(soundId); }, singleMs + 250);
+            }
+        }
+    }
+
+    function triggerCardNotification(cardKey, title, body) {
+        const cfg = reminderConfig.cards[cardKey];
+        if (!reminderConfig.masterEnabled || !cfg || !cfg.enabled) return;
+        playSoundWithMode(cfg.soundId, cfg.playMode, cfg.durationSec);
+        if ("Notification" in window && Notification.permission === "granted") new Notification(title, { body });
+    }
+
+    function padZero(num) { return String(num).padStart(2, "0"); }
+    function formatDuration(ms) {
+        if (ms < 0) ms = 0;
+        const totalSec = Math.floor(ms / 1000);
+        return `${padZero(Math.floor(totalSec / 3600))}:${padZero(Math.floor((totalSec % 3600) / 60))}:${padZero(totalSec % 60)}`;
+    }
+
+    function getNextOccurrence(now, hoursList) {
+        const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+        for (let h of hoursList) {
+            const c = new Date(y, m, d, h, 0, 0, 0);
+            if (c > now) return { target: c, hour: h, isTomorrow: false };
+        }
+        return { target: new Date(y, m, d + 1, hoursList[0], 0, 0, 0), hour: hoursList[0], isTomorrow: true };
+    }
+
+    function updateTimers() {
+        const now = new Date();
+        const weekDays = ["日", "一", "二", "三", "四", "五", "六"];
+        document.getElementById("currentDateText").innerText = `${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日（週${weekDays[now.getDay()]}）`;
+        document.getElementById("currentTimeText").innerText = `${padZero(now.getHours())}:${padZero(now.getMinutes())}:${padZero(now.getSeconds())}`;
+
+        const nextFishing = getNextOccurrence(now, FISHING_HOURS);
+        const diffFishingMs = nextFishing.target - now;
+        document.getElementById("fishingCountdown").innerText = formatDuration(diffFishingMs);
+        document.getElementById("fishingNextText").innerText = `下一場時間：${nextFishing.isTomorrow ? "明日 " : "今日 "}${padZero(nextFishing.hour)}:00`;
+        document.getElementById("fishingPills").innerHTML = FISHING_HOURS.map(h => `<span class="pill ${h === nextFishing.hour ? 'next-up' : ''}">${padZero(h)}:00</span>`).join("");
+
+        const nextBoss = getNextOccurrence(now, BOSS_HOURS);
+        const diffBossMs = nextBoss.target - now;
+        document.getElementById("bossCountdown").innerText = formatDuration(diffBossMs);
+        document.getElementById("bossNextText").innerText = `下次刷新：${nextBoss.isTomorrow ? "明日 " : "今日 "}${padZero(nextBoss.hour)}:00`;
+        document.getElementById("bossPills").innerHTML = BOSS_HOURS.map(h => `<span class="pill ${h === nextBoss.hour ? 'boss-next' : ''}">${padZero(h)}:00</span>`).join("");
+
+        const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+        const diffCheckinMs = nextMidnight - now;
+        document.getElementById("checkinCountdown").innerText = formatDuration(diffCheckinMs);
+        document.getElementById("checkinNextText").innerText = `下次重置：明日 00:00`;
+
+        checkSingleReminder("fishing", diffFishingMs, nextFishing.target, "🎣 釣魚比賽提醒", `${padZero(nextFishing.hour)}:00 場次`);
+        checkSingleReminder("boss", diffBossMs, nextBoss.target, "👹 世界 BOSS 提醒", `${padZero(nextBoss.hour)}:00 刷新`);
+        checkSingleReminder("checkin", diffCheckinMs, nextMidnight, "📅 每日簽到重置提醒", `00:00 每日重置`);
+    }
+
+    function checkSingleReminder(cardKey, diffMs, targetDate, title, eventLabel) {
+        const cfg = reminderConfig.cards[cardKey];
+        if (!reminderConfig.masterEnabled || !cfg || !cfg.enabled) return;
+
+        const minInputEl = document.getElementById(`min-${cardKey}`);
+        const liveLeadMinutes = minInputEl
+            ? Math.min(59, Math.max(0, parseInt(minInputEl.value, 10) || 0))
+            : (cfg.leadMinutes || 0);
+
+        const remainSec = Math.floor(diffMs / 1000);
+        const targetTriggerSec = liveLeadMinutes * 60;
+
+        if (remainSec <= targetTriggerSec && remainSec > targetTriggerSec - 55 && remainSec >= 0) {
+            const uniqueKey = `${cardKey}_${targetDate.getTime()}_lead_${liveLeadMinutes}`;
+            if (!triggeredKeys.has(uniqueKey)) {
+                triggeredKeys.add(uniqueKey);
+                triggerCardNotification(
+                    cardKey,
+                    title,
+                    liveLeadMinutes === 0
+                        ? `${eventLabel}時間到囉！`
+                        : `距離 ${eventLabel} 還有 ${liveLeadMinutes} 分鐘，請準備！`
+                );
+            }
+        }
+    }
+
+    function startUnthrottledBackgroundTicker() {
+        try {
+            const workerCode = "setInterval(() => postMessage('tick'), 1000);";
+            const blob = new Blob([workerCode], { type: "application/javascript" });
+            const worker = new Worker(URL.createObjectURL(blob));
+            worker.onmessage = () => updateTimers();
+        } catch (e) {
+            setInterval(updateTimers, 1000);
+        }
+    }
+
+    document.addEventListener("pointerdown", () => {
+        getUnlockedAudioContext();
+    }, { passive: true });
+
+    initCalc();
+    loadTaskState();
+    loadReminderSettings();
+    refreshEquipmentList();
+    updateTimers();
+    startUnthrottledBackgroundTicker();
+    pollModData();
+    setInterval(pollModData, 1500);
+    setInterval(refreshEquipmentList, 8000);
+</script>
+
+</body>
+</html>
